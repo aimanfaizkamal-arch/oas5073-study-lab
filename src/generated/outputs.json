@@ -1,0 +1,1523 @@
+{
+"exercises/cf-functional": {
+"cells": [
+{
+"code": "# %% Advantage 1: pure functions give the same output for the same input\ndef add_tax(price, rate=0.08):\n    return round(price * (1 + rate), 2)      # reads nothing outside, changes nothing\n\nprint(add_tax(100), add_tax(100))            # always 108.0",
+"outputs": [
+{
+"type": "stdout",
+"data": "108.0 108.0\n"
+}
+]
+},
+{
+"code": "# %% Advantage 2: functions are values, so they can be passed around\ndef apply_all(values, fn):\n    return [fn(v) for v in values]\n\nprint(apply_all([100, 250], add_tax))\nprint(apply_all([100, 250], lambda p: p * 0.9))",
+"outputs": [
+{
+"type": "stdout",
+"data": "[108.0, 270.0]\n[90.0, 225.0]\n"
+}
+]
+},
+{
+"code": "# %% Advantage 3: small functions compose into a pipeline\nfrom functools import reduce\norders = [(\"Laptop\", 1200.0, 2), (\"Mouse\", 25.0, 10), (\"Tablet\", 600.0, 0)]\nvalid = filter(lambda o: o[2] > 0, orders)          # keep real orders\ntotals = map(lambda o: o[1] * o[2], valid)          # price x qty\ngrand = reduce(lambda a, b: a + b, totals, 0)       # sum\nprint(grand)",
+"outputs": [
+{
+"type": "stdout",
+"data": "2650.0\n"
+}
+]
+},
+{
+"code": "# %% Advantage 4: no shared state to corrupt, so testing is one line\nassert add_tax(50) == 54.0\nassert apply_all([1, 2], lambda x: x * 2) == [2, 4]\nprint(\"tests passed\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "tests passed\n"
+}
+]
+}
+],
+"ms": 2
+},
+"exercises/cf-leap": {
+"cells": [
+{
+"code": "# %% Exercise 3: Boolean UDF for leap years\ndef is_leap_year(year):\n    \"\"\"Divisible by 4, except centuries, unless divisible by 400.\"\"\"\n    if year % 400 == 0:\n        return True\n    if year % 100 == 0:\n        return False\n    return year % 4 == 0\n\nfor y in [1900, 2000, 2024, 2025]:\n    print(y, is_leap_year(y))",
+"outputs": [
+{
+"type": "stdout",
+"data": "1900 False\n2000 True\n2024 True\n2025 False\n"
+}
+]
+},
+{
+"code": "# %% Exercise 4: leap years in a range\ndef leap_years(start, end):\n    return [y for y in range(start, end + 1) if is_leap_year(y)]\n\nresult = leap_years(1990, 2025)\nprint(result)\nprint(len(result), \"leap years\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "[1992, 1996, 2000, 2004, 2008, 2012, 2016, 2020, 2024]\n9 leap years\n"
+}
+]
+}
+],
+"ms": 1
+},
+"exercises/cf-payments": {
+"cells": [
+{
+"code": "# %% Self-review: create the data file (the notepad step)\nlines = \"\"\"customer,email,amount,payment\nAina,aina@example.com,250.00,paid\nBen,ben@example.com,120.50,pending\nChong,chong@example.com,980.00,paid\nDevi,devi@example.com,45.90,pending\n\"\"\"\nwith open(\"customers.csv\", \"w\") as f:\n    f.write(lines)",
+"outputs": []
+},
+{
+"code": "# %% Open the file, iterate through every record, decide, act\ndef send_email(to, subject, body):\n    print(f\"To: {to}\\nSubject: {subject}\\n{body}\\n\")   # stands in for a real mail call\n\nwith open(\"customers.csv\") as f:\n    header = f.readline()                              # skip the header row\n    for line in f:\n        name, email, amount, status = line.strip().split(\",\")\n        if status == \"pending\":\n            send_email(email, \"Payment reminder\",\n                       f\"Dear {name}, RM {float(amount):.2f} is still due.\")\n        else:\n            send_email(email, \"Invoice\",\n                       f\"Dear {name}, thank you. Invoice for RM {float(amount):.2f} attached.\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "To: aina@example.com\nSubject: Invoice\nDear Aina, thank you. Invoice for RM 250.00 attached.\n\nTo: ben@example.com\nSubject: Payment reminder\nDear Ben, RM 120.50 is still due.\n\nTo: chong@example.com\nSubject: Invoice\nDear Chong, thank you. Invoice for RM 980.00 attached.\n\nTo: devi@example.com\nSubject: Payment reminder\nDear Devi, RM 45.90 is still due.\n\n"
+}
+]
+}
+],
+"ms": 4
+},
+"exercises/cf-perfect": {
+"cells": [
+{
+"code": "# %% Exercise 1: Boolean UDF, factors tested up to n // 2 (as in the notes)\ndef is_perfect(n):\n    \"\"\"True when the factors of n, excluding n, add up to n.\"\"\"\n    if n < 2:\n        return False\n    sum_factors = 0\n    for i in range(1, n // 2 + 1):\n        if n % i == 0:\n            sum_factors += i\n    return sum_factors == n\n\nprint(is_perfect(5), is_perfect(6), is_perfect(28))",
+"outputs": [
+{
+"type": "stdout",
+"data": "False True True\n"
+}
+]
+},
+{
+"code": "# %% Exercise 2: call the UDF for every number in a range\ndef perfect_numbers(start, stop):\n    return [n for n in range(start, stop + 1) if is_perfect(n)]\n\nprint(perfect_numbers(1, 10000))",
+"outputs": [
+{
+"type": "stdout",
+"data": "[6, 28, 496, 8128]\n"
+}
+]
+},
+{
+"code": "# %% Faster: factors come in pairs (i, n // i), so stop at the square root\ndef is_perfect_fast(n):\n    if n < 2:\n        return False\n    total, i = 1, 2\n    while i * i <= n:\n        if n % i == 0:\n            total += i\n            if i != n // i:\n                total += n // i\n        i += 1\n    return total == n\n\nprint([n for n in range(1, 10001) if is_perfect_fast(n)])",
+"outputs": [
+{
+"type": "stdout",
+"data": "[6, 28, 496, 8128]\n"
+}
+]
+}
+],
+"ms": 1841
+},
+"exercises/ds-1": {
+"cells": [
+{
+"code": "# %% Exercise 1: exactly three statements\npassenger_line = [\"Alice\", \"Bob\", \"Charlie\", \"David\", \"Eva\"]\n\npriority_passenger = passenger_line[0]\nremaining_line = passenger_line[1:]\nremaining_count = len(remaining_line)\n\nprint(priority_passenger, remaining_line, remaining_count)",
+"outputs": [
+{
+"type": "stdout",
+"data": "Alice ['Bob', 'Charlie', 'David', 'Eva'] 4\n"
+}
+]
+}
+],
+"ms": 1
+},
+"exercises/ds-2": {
+"cells": [
+{
+"code": "# %% Exercise 2: what happens to a repeated key?\nemployee_profile = {\n    \"name\": \"Alex\",\n    \"role\": \"Developer\",\n    \"salary\": 5000,\n    \"role\": \"Manager\"\n}\nprint(employee_profile)\nprint(len(employee_profile), \"keys, not 4\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "{'name': 'Alex', 'role': 'Manager', 'salary': 5000}\n3 keys, not 4\n"
+}
+]
+}
+],
+"ms": 0
+},
+"exercises/ds-3": {
+"cells": [
+{
+"code": "# %% Exercise 3: dictionaries are mutable (same object, new contents)\ninventory = {\"laptops\": 15, \"mice\": 50, \"monitors\": 8}\nbefore = id(inventory)\n\ninventory[\"mice\"] -= 5            # update a value\ninventory[\"keyboards\"] = 20       # add a pair\ndel inventory[\"monitors\"]         # remove a pair\ninventory.update({\"laptops\": 12}) # bulk update\n\nprint(inventory)\nprint(\"Same object after changes:\", id(inventory) == before)",
+"outputs": [
+{
+"type": "stdout",
+"data": "{'laptops': 12, 'mice': 45, 'keyboards': 20}\nSame object after changes: True\n"
+}
+]
+}
+],
+"ms": 1
+},
+"exercises/ds-4": {
+"cells": [
+{
+"code": "# %% Exercise 4: tuple (immutable) vs dictionary (mutable)\npoint = (3.1390, 101.6869)                 # latitude, longitude\nconfig = {\"lat\": 3.1390, \"lon\": 101.6869}\n\nconfig[\"lat\"] = 0.0                        # allowed\nprint(config)\n\ntry:\n    point[0] = 0.0                         # not allowed\nexcept TypeError as e:\n    print(\"TypeError:\", e)\n\n# Tuples can be dictionary keys because they cannot change; lists cannot\ndistances = {(\"KL\", \"Ipoh\"): 205, (\"Ipoh\", \"Penang\"): 165}\nprint(distances[(\"KL\", \"Ipoh\")])\ntry:\n    {[\"KL\", \"Ipoh\"]: 205}\nexcept TypeError as e:\n    print(\"TypeError:\", e)",
+"outputs": [
+{
+"type": "stdout",
+"data": "{'lat': 0.0, 'lon': 101.6869}\nTypeError: 'tuple' object does not support item assignment\n205\nTypeError: unhashable type: 'list'\n"
+}
+]
+}
+],
+"ms": 1
+},
+"exercises/ds-5": {
+"cells": [
+{
+"code": "# %% Exercise 5: generalise [2] * 5 with a UDF\ndef repeat_element(element, count):\n    \"\"\"Return a new list holding element repeated count times.\"\"\"\n    if count < 0:\n        raise ValueError(\"count must be 0 or more\")\n    return [element] * count\n\nprint(repeat_element(2, 5))\nprint(repeat_element(\"na\", 3))\nprint(repeat_element(None, 0))",
+"outputs": [
+{
+"type": "stdout",
+"data": "[2, 2, 2, 2, 2]\n['na', 'na', 'na']\n[]\n"
+}
+]
+},
+{
+"code": "# %% Same result with a loop, to show what * does\ndef repeat_with_loop(element, count):\n    result = []\n    for _ in range(count):\n        result.append(element)\n    return result\n\nprint(repeat_with_loop(2, 5) == repeat_element(2, 5))",
+"outputs": [
+{
+"type": "stdout",
+"data": "True\n"
+}
+]
+}
+],
+"ms": 1
+},
+"exercises/ds-6": {
+"cells": [
+{
+"code": "# %% Exercise 6: keys and values with the keys in alphabetical order\nAseanX = {\"Malaysia\": \"Kuala Lumpur\", \"Indonesia\": \"Jakarta\", \"Philipines\": \"Manila\",\n          \"Brunei\": \"Bandar Seri Begawan\", \"Thailand\": \"Bangkok\"}\n\nfor country in sorted(AseanX.keys()):\n    print(f\"{country:<12}: {AseanX[country]}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Brunei      : Bandar Seri Begawan\nIndonesia   : Jakarta\nMalaysia    : Kuala Lumpur\nPhilipines  : Manila\nThailand    : Bangkok\n"
+}
+]
+},
+{
+"code": "# %% The same with sorted(items) and a new ordered dictionary\nordered = dict(sorted(AseanX.items()))\nprint(ordered)",
+"outputs": [
+{
+"type": "stdout",
+"data": "{'Brunei': 'Bandar Seri Begawan', 'Indonesia': 'Jakarta', 'Malaysia': 'Kuala Lumpur', 'Philipines': 'Manila', 'Thailand': 'Bangkok'}\n"
+}
+]
+}
+],
+"ms": 0
+},
+"exercises/nelli-numpy": {
+"cells": [
+{
+"code": "# %% Ch 3 drill: views, copies and the matrix product\nimport numpy as np\n\na = np.arange(1, 10).reshape(3, 3)\nview = a[:2, :2]\ncopy = a[:2, :2].copy()\nview[0, 0] = -1\nprint(a[0, 0], copy[0, 0])                   # the view changed a, the copy did not\nprint(a * a)                                 # element-wise\nprint(a.dot(np.eye(3, dtype=int)))           # matrix product with the identity",
+"outputs": [
+{
+"type": "stdout",
+"data": "-1 1\n[[ 1  4  9]\n [16 25 36]\n [49 64 81]]\n[[-1  2  3]\n [ 4  5  6]\n [ 7  8  9]]\n"
+}
+]
+},
+{
+"code": "# %% Ch 3 drill: universal and aggregate functions along an axis\nb = np.array([[3.0, 9.0], [4.0, 16.0]])\nprint(np.sqrt(b))\nprint(b.sum(), b.sum(axis=0), b.min(axis=1), b.mean())\nprint(np.apply_along_axis(np.max, axis=1, arr=b))",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[1.73205081 3.        ]\n [2.         4.        ]]\n32.0 [ 7. 25.] [3. 4.] 8.0\n[ 9. 16.]\n"
+}
+]
+},
+{
+"code": "# %% Ch 3 drill: conditions, joining and splitting\nc = np.random.default_rng(1).integers(0, 10, size=8)\nprint(c, c[c % 2 == 0])\ntop, bottom = np.vsplit(np.arange(8).reshape(4, 2), 2)\nprint(np.column_stack([top.ravel(), bottom.ravel()]))",
+"outputs": [
+{
+"type": "stdout",
+"data": "[4 5 7 9 0 1 8 9] [4 0 8]\n[[0 4]\n [1 5]\n [2 6]\n [3 7]]\n"
+}
+]
+}
+],
+"ms": 38
+},
+"exercises/nelli-pandas": {
+"cells": [
+{
+"code": "# %% Ch 4 drill: Series alignment creates NaN where labels do not match\nimport numpy as np\nimport pandas as pd\n\ns1 = pd.Series([3, 5, 7], index=[\"white\", \"red\", \"blue\"])\ns2 = pd.Series([2, 4], index=[\"red\", \"yellow\"])\ntotal = s1 + s2\nprint(total)\nprint(total.dropna())\nprint(total.fillna(0))",
+"outputs": [
+{
+"type": "stdout",
+"data": "blue      NaN\nred       7.0\nwhite     NaN\nyellow    NaN\ndtype: float64\nred    7.0\ndtype: float64\nblue      0.0\nred       7.0\nwhite     0.0\nyellow    0.0\ndtype: float64\n"
+}
+]
+},
+{
+"code": "# %% Ch 4 drill: reindex, drop, sort and rank\nframe = pd.DataFrame({\"ball\": [0, 4, 8], \"pen\": [1, 5, 9], \"mug\": [2, 6, 10]},\n                     index=[\"red\", \"blue\", \"white\"])\nprint(frame.drop(\"blue\"))\nprint(frame.sort_index())\nprint(frame[\"mug\"].rank(ascending=False))\nframe.reindex([\"white\", \"red\", \"green\"])",
+"outputs": [
+{
+"type": "stdout",
+"data": "       ball  pen  mug\nred       0    1    2\nwhite     8    9   10\n       ball  pen  mug\nblue      4    5    6\nred       0    1    2\nwhite     8    9   10\nred      3.0\nblue     2.0\nwhite    1.0\nName: mug, dtype: float64\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>ball</th>\n      <th>pen</th>\n      <th>mug</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>white</th>\n      <td>8.0</td>\n      <td>9.0</td>\n      <td>10.0</td>\n    </tr>\n    <tr>\n      <th>red</th>\n      <td>0.0</td>\n      <td>1.0</td>\n      <td>2.0</td>\n    </tr>\n    <tr>\n      <th>green</th>\n      <td>NaN</td>\n      <td>NaN</td>\n      <td>NaN</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "       ball  pen   mug\nwhite   8.0  9.0  10.0\nred     0.0  1.0   2.0\ngreen   NaN  NaN   NaN"
+}
+]
+},
+{
+"code": "# %% Ch 4 drill: statistics, correlation and transposition\nprint(frame.describe().loc[[\"mean\", \"std\"]])\nprint(frame.corr().round(2))\nframe.T",
+"outputs": [
+{
+"type": "stdout",
+"data": "      ball  pen  mug\nmean   4.0  5.0  6.0\nstd    4.0  4.0  4.0\n      ball  pen  mug\nball   1.0  1.0  1.0\npen    1.0  1.0  1.0\nmug    1.0  1.0  1.0\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>red</th>\n      <th>blue</th>\n      <th>white</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>ball</th>\n      <td>0</td>\n      <td>4</td>\n      <td>8</td>\n    </tr>\n    <tr>\n      <th>pen</th>\n      <td>1</td>\n      <td>5</td>\n      <td>9</td>\n    </tr>\n    <tr>\n      <th>mug</th>\n      <td>2</td>\n      <td>6</td>\n      <td>10</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "      red  blue  white\nball    0     4      8\npen     1     5      9\nmug     2     6     10"
+}
+]
+},
+{
+"code": "# %% Ch 4 drill: hierarchical index with stack and unstack\nmser = pd.Series([0, 1, 2, 3, 4, 5], index=[[\"white\", \"white\", \"blue\", \"blue\", \"red\", \"red\"],\n                                       [\"up\", \"down\", \"up\", \"down\", \"up\", \"down\"]])\nprint(mser[\"white\"])\nmser.unstack()",
+"outputs": [
+{
+"type": "stdout",
+"data": "up      0\ndown    1\ndtype: int64\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>down</th>\n      <th>up</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>blue</th>\n      <td>3</td>\n      <td>2</td>\n    </tr>\n    <tr>\n      <th>red</th>\n      <td>5</td>\n      <td>4</td>\n    </tr>\n    <tr>\n      <th>white</th>\n      <td>1</td>\n      <td>0</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "       down  up\nblue      3   2\nred       5   4\nwhite     1   0"
+}
+]
+}
+],
+"ms": 1045
+},
+"mock/mock-q1": {
+"cells": [
+{
+"code": "# %% Q1(a) Parse the sensor log into a list of tuples, skipping bad records\nfrom pprint import pprint\n\nraw_log = \"S01|ipoh|31.5;S02|kuala lumpur|33.2;S03|seri iskandar|n/a;S04|penang|29.8;S05|kota bharu|30.4\"\n\nreadings = []          # mutable collection of immutable records\nrejected = []\nfor chunk in raw_log.split(\";\"):\n    sensor, city, temp = chunk.split(\"|\")\n    try:\n        readings.append((sensor, city.title(), float(temp)))\n    except ValueError:                     # \"n/a\" cannot become a float\n        rejected.append(sensor)\n\npprint(readings)\nprint(\"Rejected:\", rejected)",
+"outputs": [
+{
+"type": "stdout",
+"data": "[('S01', 'Ipoh', 31.5),\n ('S02', 'Kuala Lumpur', 33.2),\n ('S04', 'Penang', 29.8),\n ('S05', 'Kota Bharu', 30.4)]\nRejected: ['S03']\n"
+}
+]
+},
+{
+"code": "# %% Q1(b) Summaries with a loop and a dictionary\nhottest = readings[0]\nfor r in readings:\n    if r[2] > hottest[2]:\n        hottest = r\naverage = sum(t for _, _, t in readings) / len(readings)\nby_city = {city: temp for _, city, temp in readings}\n\nprint(f\"Hottest: {hottest[1]} at {hottest[2]} C\")\nprint(f\"Average of {len(readings)} valid readings: {average:.2f} C\")\nprint(\"Above average:\", [c for c, t in by_city.items() if t > average])",
+"outputs": [
+{
+"type": "stdout",
+"data": "Hottest: Kuala Lumpur at 33.2 C\nAverage of 4 valid readings: 31.23 C\nAbove average: ['Ipoh', 'Kuala Lumpur']\n"
+}
+]
+}
+],
+"ms": 1
+},
+"mock/mock-q2": {
+"cells": [
+{
+"code": "# %% Q2(a) 6 branches x 12 months of sales (RM thousands), reproducible\nimport numpy as np\n\nnp.random.seed(5073)\nbranches = [\"Ipoh\", \"KL\", \"Penang\", \"JB\", \"Kuching\", \"KK\"]\nmonths = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"]\nsales = np.random.randint(50, 201, size=(6, 12))      # 50 to 200 inclusive\nprint(sales.shape)\nprint(sales[:2])",
+"outputs": [
+{
+"type": "stdout",
+"data": "(6, 12)\n[[149 131 177 188  62 134 156  76 126 194 144 162]\n [ 63 174  97 179 138 131 140 178 122  77  67 162]]\n"
+}
+]
+},
+{
+"code": "# %% Q2(b) Totals, best month and above-average months\ntotals = sales.sum(axis=1)                 # one total per branch (across columns)\nbest = sales.argmax(axis=1)                # column index of each branch's best month\nmonthly_mean = sales.mean(axis=0)          # one mean per month (down rows)\n\nfor b, total, m in zip(branches, totals, best):\n    print(f\"{b:<8} total {total:>5}  best month {months[m]}\")\n\nabove = sales > sales.mean()               # boolean mask, same shape as sales\nprint(\"Cells above the overall mean:\", above.sum(), \"of\", sales.size)",
+"outputs": [
+{
+"type": "stdout",
+"data": "Ipoh     total  1699  best month Oct\nKL       total  1528  best month Apr\nPenang   total  1320  best month Apr\nJB       total  1598  best month Apr\nKuching  total  1648  best month Jul\nKK       total  1627  best month Apr\nCells above the overall mean: 40 of 72\n"
+}
+]
+},
+{
+"code": "# %% Q2(c) UDF: descriptive statistics for any 1D array\ndef summarise(arr):\n    return {\n        \"mean\": round(float(np.mean(arr)), 2),\n        \"median\": float(np.median(arr)),\n        \"min\": int(arr.min()),\n        \"max\": int(arr.max()),\n        \"sample_sd\": round(float(np.std(arr, ddof=1)), 2),\n        \"range\": int(np.ptp(arr)),\n    }\n\nsummarise(sales[branches.index(\"Penang\")])",
+"outputs": [
+{
+"type": "text",
+"data": "{'mean': 110.0, 'median': 90.5, 'min': 60, 'max': 189, 'sample_sd': 41.56, 'range': 129}"
+}
+]
+}
+],
+"ms": 3
+},
+"mock/mock-q3": {
+"cells": [
+{
+"code": "# %% Q3(a) Write a CSV file, then read it back with Pandas\nimport numpy as np\nimport pandas as pd\n\ncsv_text = \"\"\"order_id,branch,category,amount,rating\n1001,Ipoh,Laptop,4200,5\n1002,KL,Phone,2100,4\n1003,Penang,Laptop,3900,\n1004,KL,Tablet,1500,3\n1005,Ipoh,Phone,1950,2\n1006,Penang,Tablet,1600,4\n1007,KL,Laptop,4500,5\n1008,Ipoh,Tablet,1450,\n\"\"\"\nwith open(\"orders.csv\", \"w\") as f:\n    f.write(csv_text)\n\norders = pd.read_csv(\"orders.csv\")\norders.info()",
+"outputs": [
+{
+"type": "stdout",
+"data": "<class 'pandas.core.frame.DataFrame'>\nRangeIndex: 8 entries, 0 to 7\nData columns (total 5 columns):\n #   Column    Non-Null Count  Dtype  \n---  ------    --------------  -----  \n 0   order_id  8 non-null      int64  \n 1   branch    8 non-null      object \n 2   category  8 non-null      object \n 3   amount    8 non-null      int64  \n 4   rating    6 non-null      float64\ndtypes: float64(1), int64(2), object(2)\nmemory usage: 448.0+ bytes\n"
+}
+]
+},
+{
+"code": "# %% Q3(b) Clean: fill the missing ratings with the median rating\nprint(\"Missing before:\", orders[\"rating\"].isna().sum())\norders[\"rating\"] = orders[\"rating\"].fillna(orders[\"rating\"].median()).astype(int)\nprint(\"Missing after :\", orders[\"rating\"].isna().sum())",
+"outputs": [
+{
+"type": "stdout",
+"data": "Missing before: 2\nMissing after : 0\n"
+}
+]
+},
+{
+"code": "# %% Q3(c) New columns with map() and np.where()\nregion = {\"Ipoh\": \"North\", \"Penang\": \"North\", \"KL\": \"Central\"}\norders[\"region\"] = orders[\"branch\"].map(region)\norders[\"tier\"] = np.where(orders[\"amount\"] >= 3000, \"Premium\", \"Standard\")\norders",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>order_id</th>\n      <th>branch</th>\n      <th>category</th>\n      <th>amount</th>\n      <th>rating</th>\n      <th>region</th>\n      <th>tier</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>1001</td>\n      <td>Ipoh</td>\n      <td>Laptop</td>\n      <td>4200</td>\n      <td>5</td>\n      <td>North</td>\n      <td>Premium</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>1002</td>\n      <td>KL</td>\n      <td>Phone</td>\n      <td>2100</td>\n      <td>4</td>\n      <td>Central</td>\n      <td>Standard</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>1003</td>\n      <td>Penang</td>\n      <td>Laptop</td>\n      <td>3900</td>\n      <td>4</td>\n      <td>North</td>\n      <td>Premium</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>1004</td>\n      <td>KL</td>\n      <td>Tablet</td>\n      <td>1500</td>\n      <td>3</td>\n      <td>Central</td>\n      <td>Standard</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>1005</td>\n      <td>Ipoh</td>\n      <td>Phone</td>\n      <td>1950</td>\n      <td>2</td>\n      <td>North</td>\n      <td>Standard</td>\n    </tr>\n    <tr>\n      <th>5</th>\n      <td>1006</td>\n      <td>Penang</td>\n      <td>Tablet</td>\n      <td>1600</td>\n      <td>4</td>\n      <td>North</td>\n      <td>Standard</td>\n    </tr>\n    <tr>\n      <th>6</th>\n      <td>1007</td>\n      <td>KL</td>\n      <td>Laptop</td>\n      <td>4500</td>\n      <td>5</td>\n      <td>Central</td>\n      <td>Premium</td>\n    </tr>\n    <tr>\n      <th>7</th>\n      <td>1008</td>\n      <td>Ipoh</td>\n      <td>Tablet</td>\n      <td>1450</td>\n      <td>4</td>\n      <td>North</td>\n      <td>Standard</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "   order_id  branch category  amount  rating   region      tier\n0      1001    Ipoh   Laptop    4200       5    North   Premium\n1      1002      KL    Phone    2100       4  Central  Standard\n2      1003  Penang   Laptop    3900       4    North   Premium\n3      1004      KL   Tablet    1500       3  Central  Standard\n4      1005    Ipoh    Phone    1950       2    North  Standard\n5      1006  Penang   Tablet    1600       4    North  Standard\n6      1007      KL   Laptop    4500       5  Central   Premium\n7      1008    Ipoh   Tablet    1450       4    North  Standard"
+}
+]
+},
+{
+"code": "# %% Q3(d) Filter with two conditions (brackets and &)\norders[(orders[\"region\"] == \"North\") & (orders[\"rating\"] >= 4)]",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>order_id</th>\n      <th>branch</th>\n      <th>category</th>\n      <th>amount</th>\n      <th>rating</th>\n      <th>region</th>\n      <th>tier</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>1001</td>\n      <td>Ipoh</td>\n      <td>Laptop</td>\n      <td>4200</td>\n      <td>5</td>\n      <td>North</td>\n      <td>Premium</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>1003</td>\n      <td>Penang</td>\n      <td>Laptop</td>\n      <td>3900</td>\n      <td>4</td>\n      <td>North</td>\n      <td>Premium</td>\n    </tr>\n    <tr>\n      <th>5</th>\n      <td>1006</td>\n      <td>Penang</td>\n      <td>Tablet</td>\n      <td>1600</td>\n      <td>4</td>\n      <td>North</td>\n      <td>Standard</td>\n    </tr>\n    <tr>\n      <th>7</th>\n      <td>1008</td>\n      <td>Ipoh</td>\n      <td>Tablet</td>\n      <td>1450</td>\n      <td>4</td>\n      <td>North</td>\n      <td>Standard</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "   order_id  branch category  amount  rating region      tier\n0      1001    Ipoh   Laptop    4200       5  North   Premium\n2      1003  Penang   Laptop    3900       4  North   Premium\n5      1006  Penang   Tablet    1600       4  North  Standard\n7      1008    Ipoh   Tablet    1450       4  North  Standard"
+}
+]
+},
+{
+"code": "# %% Q3(e) Group, aggregate and sort\nsummary = (orders.groupby(\"branch\")[\"amount\"]\n           .agg([\"count\", \"sum\", \"mean\"])\n           .round(2)\n           .sort_values(\"sum\", ascending=False))\nsummary",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>count</th>\n      <th>sum</th>\n      <th>mean</th>\n    </tr>\n    <tr>\n      <th>branch</th>\n      <th></th>\n      <th></th>\n      <th></th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>KL</th>\n      <td>3</td>\n      <td>8100</td>\n      <td>2700.00</td>\n    </tr>\n    <tr>\n      <th>Ipoh</th>\n      <td>3</td>\n      <td>7600</td>\n      <td>2533.33</td>\n    </tr>\n    <tr>\n      <th>Penang</th>\n      <td>2</td>\n      <td>5500</td>\n      <td>2750.00</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "        count   sum     mean\nbranch                      \nKL          3  8100  2700.00\nIpoh        3  7600  2533.33\nPenang      2  5500  2750.00"
+}
+]
+},
+{
+"code": "# %% Q3(f) Save the cleaned table for the report\norders.to_csv(\"orders_clean.csv\", index=False)\nprint(open(\"orders_clean.csv\").read().splitlines()[:3])",
+"outputs": [
+{
+"type": "stdout",
+"data": "['order_id,branch,category,amount,rating,region,tier', '1001,Ipoh,Laptop,4200,5,North,Premium', '1002,KL,Phone,2100,4,Central,Standard']\n"
+}
+]
+}
+],
+"ms": 47
+},
+"mock/mock-q4": {
+"cells": [
+{
+"code": "# %% Q4 Data: monthly totals for two branches\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nnp.random.seed(5073)\nmonths = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"]\nsales = np.random.randint(50, 201, size=(6, 12))\nipoh, kl = sales[0], sales[1]\ntarget = 120",
+"outputs": []
+},
+{
+"code": "# %% Q4(a)(b)(c) Two charts side by side on one canvas\nfig, (left, right) = plt.subplots(1, 2, figsize=(13, 5))\n\nleft.plot(months, ipoh, marker=\"o\", label=\"Ipoh\")\nleft.plot(months, kl, marker=\"s\", label=\"KL\")\nleft.axhline(target, color=\"grey\", linestyle=\"--\", label=\"Target\")\nleft.set_title(\"Monthly sales, Ipoh vs KL\")\nleft.set_xlabel(\"Month\")\nleft.set_ylabel(\"Sales (RM thousands)\")\nleft.legend()\nleft.grid(alpha=0.3)\n\ncolours = [\"seagreen\" if v >= target else \"indianred\" for v in ipoh]\nright.bar(months, ipoh, color=colours, edgecolor=\"black\")\nright.axhline(target, color=\"grey\", linestyle=\"--\")\nright.set_title(\"Ipoh: months on or above target in green\")\nright.set_xlabel(\"Month\")\nright.set_ylabel(\"Sales (RM thousands)\")\nright.grid(axis=\"y\", alpha=0.3)\nright.set_axisbelow(True)\n\nplt.tight_layout()\nplt.savefig(\"ipoh_kl_sales.png\", dpi=150)   # save before show\nplt.show()",
+"outputs": [
+{
+"type": "image",
+"src": "/out/mock-mock-q4-2-1.png"
+}
+]
+}
+],
+"ms": 1205
+},
+"papers/jan2025-q1": {
+"cells": [
+{
+"code": "# %% Q1 One multi-dimensional array: 5 students (rows) x 3 subjects (columns)\nimport numpy as np\n\nnp.random.seed(7)\nscores = np.random.randint(0, 101, size=(5, 3))   # 0 to 100 inclusive\nprint(scores)",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[47 68 25]\n [67 83 23]\n [92 57 14]\n [23 72 89]\n [42 90  8]]\n"
+}
+]
+},
+{
+"code": "# %% Q1 Prove the structure fits the data\nprint(\"ndim :\", scores.ndim)      # 2 dimensions\nprint(\"shape:\", scores.shape)     # (5 students, 3 subjects)\nprint(\"size :\", scores.size)      # 15 marks in one array\nprint(\"dtype:\", scores.dtype)    # int32 on Windows, int64 on Mac and Linux",
+"outputs": [
+{
+"type": "stdout",
+"data": "ndim : 2\nshape: (5, 3)\nsize : 15\ndtype: int32\n"
+}
+]
+},
+{
+"code": "# %% Q1 A quick read of the scores\nprint(\"Each student's total :\", scores.sum(axis=1))\nprint(\"Each subject's mean  :\", scores.mean(axis=0).round(2))",
+"outputs": [
+{
+"type": "stdout",
+"data": "Each student's total : [140 173 163 184 140]\nEach subject's mean  : [54.2 74.  31.8]\n"
+}
+]
+}
+],
+"ms": 1
+},
+"papers/jan2025-q2": {
+"cells": [
+{
+"code": "# %% Q2 Simulate the ratings\nimport numpy as np\nimport statistics\nimport matplotlib.pyplot as plt\n\nnp.random.seed(2025)\nratings = np.random.randint(1, 6, size=1000)\nLABELS = [\"awful\", \"bad\", \"neutral\", \"good\", \"excellent\"]",
+"outputs": []
+},
+{
+"code": "# %% Q2 Functions that process and analyse the feedback\ndef compute_average(r):\n    return float(np.mean(r))\n\ndef compute_mode(r):\n    return statistics.mode(r.tolist())          # most common value\n\ndef compute_median(r):\n    return float(np.median(r))\n\ndef compute_std(r, sample=False):\n    return float(np.std(r, ddof=1 if sample else 0))\n\ndef rating_counts(r):\n    return {LABELS[k - 1]: int(np.sum(r == k)) for k in range(1, 6)}\n\ndef plot_ratings(r):\n    plt.figure(figsize=(8, 5))\n    plt.hist(r, bins=[0.5, 1.5, 2.5, 3.5, 4.5, 5.5], rwidth=0.85, edgecolor=\"black\")\n    plt.xticks([1, 2, 3, 4, 5], LABELS)\n    plt.title(\"Distribution of 1000 customer ratings\")\n    plt.xlabel(\"Rating\")\n    plt.ylabel(\"Frequency\")\n    plt.show()",
+"outputs": []
+},
+{
+"code": "# %% Q2 Results\nprint(\"Average            :\", round(compute_average(ratings), 3))\nprint(\"Mode               :\", compute_mode(ratings))\nprint(\"Median             :\", compute_median(ratings))\nprint(\"Std dev population :\", round(compute_std(ratings), 4))\nprint(\"Std dev sample     :\", round(compute_std(ratings, sample=True), 4))\nprint(\"Counts             :\", rating_counts(ratings))",
+"outputs": [
+{
+"type": "stdout",
+"data": "Average            : 3.031\nMode               : 5\nMedian             : 3.0\nStd dev population : 1.4526\nStd dev sample     : 1.4533\nCounts             : {'awful': 212, 'bad': 183, 'neutral': 188, 'good': 196, 'excellent': 221}\n"
+}
+]
+},
+{
+"code": "# %% Q2 Visualise\nplot_ratings(ratings)",
+"outputs": [
+{
+"type": "image",
+"src": "/out/papers-jan2025-q2-4-1.png"
+}
+]
+}
+],
+"ms": 214
+},
+"papers/jan2025-q3": {
+"cells": [
+{
+"code": "# %% Q3 Task 1: transform the Q1 array into a DataFrame\nimport numpy as np\nimport pandas as pd\n\nnp.random.seed(7)\nscores = np.random.randint(0, 101, size=(5, 3))     # the Q1 array: students x subjects\n\nstudents = [\"Student 1\", \"Student 2\", \"Student 3\", \"Student 4\", \"Student 5\"]\nfinals = [\"Final Exam 1\", \"Final Exam 2\", \"Final Exam 3\"]\n\n# students must become the columns, exams the rows: transpose first\ndf = pd.DataFrame(scores.T, index=finals, columns=students)\ndf",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Student 1</th>\n      <th>Student 2</th>\n      <th>Student 3</th>\n      <th>Student 4</th>\n      <th>Student 5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>Final Exam 1</th>\n      <td>47</td>\n      <td>67</td>\n      <td>92</td>\n      <td>23</td>\n      <td>42</td>\n    </tr>\n    <tr>\n      <th>Final Exam 2</th>\n      <td>68</td>\n      <td>83</td>\n      <td>57</td>\n      <td>72</td>\n      <td>90</td>\n    </tr>\n    <tr>\n      <th>Final Exam 3</th>\n      <td>25</td>\n      <td>23</td>\n      <td>14</td>\n      <td>89</td>\n      <td>8</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "              Student 1  Student 2  Student 3  Student 4  Student 5\nFinal Exam 1         47         67         92         23         42\nFinal Exam 2         68         83         57         72         90\nFinal Exam 3         25         23         14         89          8"
+}
+]
+},
+{
+"code": "# %% Q3 Task 2: average score of each student across the final exams\neach_student = df.mean()          # axis=0 is the default: one value per column\neach_student.round(2)",
+"outputs": [
+{
+"type": "text",
+"data": "Student 1    46.67\nStudent 2    57.67\nStudent 3    54.33\nStudent 4    61.33\nStudent 5    46.67\ndtype: float64"
+}
+]
+},
+{
+"code": "# %% Q3 Task 3: class average for each final exam\neach_exam = df.mean(axis=1)       # one value per row\neach_exam.round(2)",
+"outputs": [
+{
+"type": "text",
+"data": "Final Exam 1    54.2\nFinal Exam 2    74.0\nFinal Exam 3    31.8\ndtype: float64"
+}
+]
+}
+],
+"ms": 7
+},
+"papers/jan2025-q4": {
+"cells": [
+{
+"code": "# %% Q4 The transactions (list of tuples)\nsales_data = [\n    (1, 'Laptop', 1200.00, 50, '2023-06-01'),\n    (2, 'Smartphone', 800.00, 120, '2023-06-02'),\n    (3, 'Headphones', 100.00, 300, '2023-06-03'),\n    (4, 'Tablet', 600.00, 80, '2023-06-04'),\n]\nPID, NAME, PRICE, QTY, DATE = range(5)     # tuple positions, named for clarity",
+"outputs": []
+},
+{
+"code": "# %% Q4 Total revenue generated by each product\nrevenue = {}\nfor t in sales_data:\n    revenue[t[NAME]] = revenue.get(t[NAME], 0) + t[PRICE] * t[QTY]\n\nfor name, amount in sorted(revenue.items(), key=lambda kv: kv[1], reverse=True):\n    print(f\"{name:<12}{amount:>12,.2f}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Smartphone     96,000.00\nLaptop         60,000.00\nTablet         48,000.00\nHeadphones     30,000.00\n"
+}
+]
+},
+{
+"code": "# %% Q4 Product with the highest quantity sold\nunits = {}\nfor t in sales_data:\n    units[t[NAME]] = units.get(t[NAME], 0) + t[QTY]\ntop_product = max(units.items(), key=lambda kv: kv[1])\nprint(\"Highest quantity sold:\", top_product[0], \"with\", top_product[1], \"units\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Highest quantity sold: Headphones with 300 units\n"
+}
+]
+},
+{
+"code": "# %% Q4 Days with the most significant sales volume\nby_day = {}\nfor t in sales_data:\n    by_day[t[DATE]] = by_day.get(t[DATE], 0) + t[QTY]\n\nranked = sorted(by_day.items(), key=lambda kv: kv[1], reverse=True)\nprint(\"Days ranked by units sold:\")\nfor day, qty in ranked:\n    print(f\"  {day}  {qty:>4}\")\nbest = ranked[0][1]\nprint(\"Top day(s):\", [d for d, q in ranked if q == best])",
+"outputs": [
+{
+"type": "stdout",
+"data": "Days ranked by units sold:\n  2023-06-03   300\n  2023-06-02   120\n  2023-06-04    80\n  2023-06-01    50\nTop day(s): ['2023-06-03']\n"
+}
+]
+}
+],
+"ms": 2
+},
+"papers/may2024-q1": {
+"cells": [
+{
+"code": "# %% Q1 Set up the labels\n# The paper says \"3 different subjects\" and later \"all 5 subjects\".\n# Read it as 5 students x 3 subjects and state that assumption in your answer.\nimport numpy as np\n\nstudents = [\"Student 1\", \"Student 2\", \"Student 3\", \"Student 4\", \"Student 5\"]\nsubjects = [\"Subject A\", \"Subject B\", \"Subject C\"]",
+"outputs": []
+},
+{
+"code": "# %% Q1 Create ONE 2D array and fill it with random marks\nnp.random.seed(42)                                  # same marks every run\nmarks = np.random.randint(0, 101, size=(5, 3))      # 101: the upper bound is excluded\nprint(marks)\nprint(\"Shape:\", marks.shape, \"(rows = students, columns = subjects)\")\nprint(\"Lowest:\", marks.min(), \" Highest:\", marks.max())",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[51 92 14]\n [71 60 20]\n [82 86 74]\n [74 87 99]\n [23  2 21]]\nShape: (5, 3) (rows = students, columns = subjects)\nLowest: 2  Highest: 99\n"
+}
+]
+},
+{
+"code": "# %% Q1 Show each student's marks with labels\nfor name, row in zip(students, marks):\n    print(f\"{name}: {dict(zip(subjects, row.tolist()))}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Student 1: {'Subject A': 51, 'Subject B': 92, 'Subject C': 14}\nStudent 2: {'Subject A': 71, 'Subject B': 60, 'Subject C': 20}\nStudent 3: {'Subject A': 82, 'Subject B': 86, 'Subject C': 74}\nStudent 4: {'Subject A': 74, 'Subject B': 87, 'Subject C': 99}\nStudent 5: {'Subject A': 23, 'Subject B': 2, 'Subject C': 21}\n"
+}
+]
+}
+],
+"ms": 1
+},
+"papers/may2024-q2": {
+"cells": [
+{
+"code": "# %% Q2 Simulate 1000 feedback ratings\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nLABELS = {1: \"awful\", 2: \"bad\", 3: \"neutral\", 4: \"good\", 5: \"excellent\"}\n\nnp.random.seed(42)\nratings = np.random.randint(1, 6, size=1000)   # 1 to 5 inclusive\nprint(\"First 10 ratings:\", ratings[:10])\nprint(\"Count:\", ratings.size)",
+"outputs": [
+{
+"type": "stdout",
+"data": "First 10 ratings: [4 5 3 5 5 2 3 3 3 5]\nCount: 1000\n"
+}
+]
+},
+{
+"code": "# %% Q2 One function per task\ndef average_rating(r):\n    return np.mean(r)\n\ndef mode_rating(r):\n    values, counts = np.unique(r, return_counts=True)\n    return int(values[np.argmax(counts)])       # the most frequent rating\n\ndef median_rating(r):\n    return np.median(r)\n\ndef std_rating(r):\n    return np.std(r)                            # population SD (ddof=0)\n\ndef plot_histogram(r):\n    plt.figure(figsize=(8, 5))\n    plt.hist(r, bins=np.arange(0.5, 6.5, 1), rwidth=0.8, edgecolor=\"black\")\n    plt.xticks(range(1, 6), [f\"{k}\\n{v}\" for k, v in LABELS.items()])\n    plt.title(\"Customer feedback ratings (n = 1000)\")\n    plt.xlabel(\"Rating\")\n    plt.ylabel(\"Number of customers\")\n    plt.show()",
+"outputs": []
+},
+{
+"code": "# %% Q2 Call the functions and report\nmode = mode_rating(ratings)\nprint(f\"Average rating     : {average_rating(ratings):.2f}\")\nprint(f\"Mode rating        : {mode} ({LABELS[mode]})\")\nprint(f\"Median rating      : {median_rating(ratings):.1f}\")\nprint(f\"Standard deviation : {std_rating(ratings):.4f}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Average rating     : 3.00\nMode rating        : 1 (awful)\nMedian rating      : 3.0\nStandard deviation : 1.4325\n"
+}
+]
+},
+{
+"code": "# %% Q2 Histogram\nplot_histogram(ratings)",
+"outputs": [
+{
+"type": "image",
+"src": "/out/papers-may2024-q2-4-1.png"
+}
+]
+}
+],
+"ms": 214
+},
+"papers/may2024-q3": {
+"cells": [
+{
+"code": "# %% Q3 Rebuild the Q1 array (same seed, same marks)\nimport numpy as np\nimport pandas as pd\n\nnp.random.seed(42)\nmarks = np.random.randint(0, 101, size=(5, 3))      # rows = students\nstudents = [\"Student 1\", \"Student 2\", \"Student 3\", \"Student 4\", \"Student 5\"]\nexams = [\"Final Exam A\", \"Final Exam B\", \"Final Exam C\"]",
+"outputs": []
+},
+{
+"code": "# %% Q3 Convert to a DataFrame: columns = students, rows = final exams\n# The array is students x exams, so transpose it (.T) to make exams the rows.\ndf = pd.DataFrame(marks.T, index=exams, columns=students)\ndf",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Student 1</th>\n      <th>Student 2</th>\n      <th>Student 3</th>\n      <th>Student 4</th>\n      <th>Student 5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>Final Exam A</th>\n      <td>51</td>\n      <td>71</td>\n      <td>82</td>\n      <td>74</td>\n      <td>23</td>\n    </tr>\n    <tr>\n      <th>Final Exam B</th>\n      <td>92</td>\n      <td>60</td>\n      <td>86</td>\n      <td>87</td>\n      <td>2</td>\n    </tr>\n    <tr>\n      <th>Final Exam C</th>\n      <td>14</td>\n      <td>20</td>\n      <td>74</td>\n      <td>99</td>\n      <td>21</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "              Student 1  Student 2  Student 3  Student 4  Student 5\nFinal Exam A         51         71         82         74         23\nFinal Exam B         92         60         86         87          2\nFinal Exam C         14         20         74         99         21"
+}
+]
+},
+{
+"code": "# %% Q3 Average grade of each student (down each column, axis=0)\nstudent_avg = df.mean(axis=0).round(2)\nstudent_avg",
+"outputs": [
+{
+"type": "text",
+"data": "Student 1    52.33\nStudent 2    50.33\nStudent 3    80.67\nStudent 4    86.67\nStudent 5    15.33\ndtype: float64"
+}
+]
+},
+{
+"code": "# %% Q3 Class average for each final exam (across each row, axis=1)\nclass_avg = df.mean(axis=1).round(2)\nclass_avg",
+"outputs": [
+{
+"type": "text",
+"data": "Final Exam A    60.2\nFinal Exam B    65.4\nFinal Exam C    45.6\ndtype: float64"
+}
+]
+}
+],
+"ms": 8
+},
+"papers/may2024-q4": {
+"cells": [
+{
+"code": "# %% Q4 The data exactly as in FIGURE Q4\nsales_data = [\n    (1, 'Laptop', 1200.00, 50, '2023-06-01'),\n    (2, 'Smartphone', 800.00, 120, '2023-06-02'),\n    (3, 'Headphones', 100.00, 300, '2023-06-03'),\n    (4, 'Tablet', 600.00, 80, '2023-06-04'),\n]",
+"outputs": []
+},
+{
+"code": "# %% Q4 One pass builds three totals\ndef analyse_sales(data):\n    revenue = {}      # product -> total revenue\n    quantity = {}     # product -> total units\n    daily = {}        # date -> total units sold that day\n    for product_id, name, price, qty, date in data:      # unpack each tuple\n        revenue[name] = revenue.get(name, 0) + price * qty\n        quantity[name] = quantity.get(name, 0) + qty\n        daily[date] = daily.get(date, 0) + qty\n\n    print(\"Total revenue by product\")\n    for name, total in revenue.items():\n        print(f\"  {name:<12} {total:>12,.2f}\")\n\n    best = max(quantity, key=quantity.get)\n    print(f\"\\nBest-selling product: {best} ({quantity[best]} units)\")\n\n    top = max(daily.values())\n    top_days = [d for d, units in daily.items() if units == top]\n    print(f\"Highest sales volume: {', '.join(top_days)} ({top} units)\")\n\nanalyse_sales(sales_data)",
+"outputs": [
+{
+"type": "stdout",
+"data": "Total revenue by product\n  Laptop          60,000.00\n  Smartphone      96,000.00\n  Headphones      30,000.00\n  Tablet          48,000.00\n\nBest-selling product: Headphones (300 units)\nHighest sales volume: 2023-06-03 (300 units)\n"
+}
+]
+},
+{
+"code": "# %% Q4 Check the aggregation with repeated products and dates\nmore = sales_data + [\n    (1, 'Laptop', 1200.00, 30, '2023-06-02'),\n    (3, 'Headphones', 100.00, 20, '2023-06-02'),\n]\nanalyse_sales(more)",
+"outputs": [
+{
+"type": "stdout",
+"data": "Total revenue by product\n  Laptop          96,000.00\n  Smartphone      96,000.00\n  Headphones      32,000.00\n  Tablet          48,000.00\n\nBest-selling product: Headphones (320 units)\nHighest sales volume: 2023-06-03 (300 units)\n"
+}
+]
+}
+],
+"ms": 1
+},
+"papers/may2026-q1": {
+"cells": [
+{
+"code": "# %% Q1(a) Parse the raw string into a list of immutable records\nfrom pprint import pprint\n\nraw = \"101-mohd-450.50,102-abdul-1200.00,103-lee-89.99,104-babu-665.67\"\n\nrecords = []                                   # mutable collection (list)\nfor segment in raw.split(\",\"):                 # one segment per customer\n    cust_id, name, amount = segment.strip().split(\"-\")\n    record = (cust_id.strip(), name.strip().upper(), float(amount))\n    records.append(record)                     # each record is an immutable tuple\n\npprint(records)",
+"outputs": [
+{
+"type": "stdout",
+"data": "[('101', 'MOHD', 450.5),\n ('102', 'ABDUL', 1200.0),\n ('103', 'LEE', 89.99),\n ('104', 'BABU', 665.67)]\n"
+}
+]
+},
+{
+"code": "# %% Q1(a) Prove the types the question asks for\nprint(type(records).__name__, \"of\", type(records[0]).__name__)\ntry:\n    records[0][1] = \"ALI\"                      # tuples refuse changes\nexcept TypeError as err:\n    print(\"TypeError:\", err)",
+"outputs": [
+{
+"type": "stdout",
+"data": "list of tuple\nTypeError: 'tuple' object does not support item assignment\n"
+}
+]
+},
+{
+"code": "# %% Q1(b) Iterate through the list to total the spend\ntotal_spent = 0.0\nfor cust_id, name, amount in records:\n    total_spent += amount\nprint(f\"Total amount spent by all customers: {total_spent:.2f}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Total amount spent by all customers: 2406.16\n"
+}
+]
+}
+],
+"ms": 1
+},
+"papers/may2026-q2": {
+"cells": [
+{
+"code": "# %% Q2(a)(i) Reproducible seed and 1000 zones from 1 to 5\nimport numpy as np\n\nnp.random.seed(42)\nzones = np.random.randint(1, 6, size=1000)     # 6 is excluded, so 1..5\nprint(zones[:20])\nprint(\"Shape:\", zones.shape, \" Min:\", zones.min(), \" Max:\", zones.max())",
+"outputs": [
+{
+"type": "stdout",
+"data": "[4 5 3 5 5 2 3 3 3 5 4 3 5 2 4 2 4 5 1 4]\nShape: (1000,)  Min: 1  Max: 5\n"
+}
+]
+},
+{
+"code": "# %% Q2(a)(ii) UDF for the descriptive statistics\ndef describe_zones(arr):\n    \"\"\"Print the mean, mode, median and sample SD of a 1D array of zones.\"\"\"\n    mean = np.mean(arr)\n    values, counts = np.unique(arr, return_counts=True)\n    mode = values[np.argmax(counts)]\n    median = np.median(arr)\n    sample_sd = np.std(arr, ddof=1)            # sample SD divides by n - 1\n\n    print(f\"Mean training intensity zone : {mean:.3f}\")\n    print(f\"Mode (most frequent zone)    : {mode} ({counts.max()} sessions)\")\n    print(f\"Median training zone         : {median}\")\n    print(f\"Sample standard deviation    : {sample_sd:.4f}\")\n    return {\"mean\": mean, \"mode\": int(mode), \"median\": median, \"sd\": sample_sd}\n\nstats = describe_zones(zones)",
+"outputs": [
+{
+"type": "stdout",
+"data": "Mean training intensity zone : 3.004\nMode (most frequent zone)    : 1 (210 sessions)\nMedian training zone         : 3.0\nSample standard deviation    : 1.4332\n"
+}
+]
+},
+{
+"code": "# %% Q2 Check: how many sessions landed in each zone\nvalues, counts = np.unique(zones, return_counts=True)\n{int(v): int(c) for v, c in zip(values, counts)}",
+"outputs": [
+{
+"type": "text",
+"data": "{1: 210, 2: 190, 3: 190, 4: 206, 5: 204}"
+}
+]
+}
+],
+"ms": 2
+},
+"papers/may2026-q3": {
+"cells": [
+{
+"code": "# %% Q3 Rebuild the Q2(a)(i) array\nimport numpy as np\nimport pandas as pd\n\nnp.random.seed(42)\nzones = np.random.randint(1, 6, size=1000)",
+"outputs": []
+},
+{
+"code": "# %% Q3(a) Convert the 1D array into a DataFrame named df\ndf = pd.DataFrame(zones, columns=[\"Exertion_Zone\"])\ndf.head()",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Exertion_Zone</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>4</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>5</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>3</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>5</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>5</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "   Exertion_Zone\n0              4\n1              5\n2              3\n3              5\n4              5"
+}
+]
+},
+{
+"code": "# %% Q3(b)(i) Zone_Label from a dictionary with .map()\nzone_names = {1: \"Recovery\", 2: \"Aerobic\", 3: \"Threshold\", 4: \"Anaerobic\", 5: \"Max Sprint\"}\ndf[\"Zone_Label\"] = df[\"Exertion_Zone\"].map(zone_names)\ndf.head()",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Exertion_Zone</th>\n      <th>Zone_Label</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>4</td>\n      <td>Anaerobic</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>3</td>\n      <td>Threshold</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "   Exertion_Zone  Zone_Label\n0              4   Anaerobic\n1              5  Max Sprint\n2              3   Threshold\n3              5  Max Sprint\n4              5  Max Sprint"
+}
+]
+},
+{
+"code": "# %% Q3(b)(ii) Risk_Status from a conditional rule\ndf[\"Risk_Status\"] = np.where(df[\"Exertion_Zone\"] >= 4, \"High Risk\", \"Normal\")\ndf.head()",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Exertion_Zone</th>\n      <th>Zone_Label</th>\n      <th>Risk_Status</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>4</td>\n      <td>Anaerobic</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>3</td>\n      <td>Threshold</td>\n      <td>Normal</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "   Exertion_Zone  Zone_Label Risk_Status\n0              4   Anaerobic   High Risk\n1              5  Max Sprint   High Risk\n2              3   Threshold      Normal\n3              5  Max Sprint   High Risk\n4              5  Max Sprint   High Risk"
+}
+]
+},
+{
+"code": "# %% Q3(c) Filter the high-risk sessions\nhigh_intensity_df = df[df[\"Risk_Status\"] == \"High Risk\"]\nprint(\"Total high-risk sessions:\", len(high_intensity_df))\nhigh_intensity_df.head(10)",
+"outputs": [
+{
+"type": "stdout",
+"data": "Total high-risk sessions: 410\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Exertion_Zone</th>\n      <th>Zone_Label</th>\n      <th>Risk_Status</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>4</td>\n      <td>Anaerobic</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>9</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>10</th>\n      <td>4</td>\n      <td>Anaerobic</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>12</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>14</th>\n      <td>4</td>\n      <td>Anaerobic</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>16</th>\n      <td>4</td>\n      <td>Anaerobic</td>\n      <td>High Risk</td>\n    </tr>\n    <tr>\n      <th>17</th>\n      <td>5</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "    Exertion_Zone  Zone_Label Risk_Status\n0               4   Anaerobic   High Risk\n1               5  Max Sprint   High Risk\n3               5  Max Sprint   High Risk\n4               5  Max Sprint   High Risk\n9               5  Max Sprint   High Risk\n10              4   Anaerobic   High Risk\n12              5  Max Sprint   High Risk\n14              4   Anaerobic   High Risk\n16              4   Anaerobic   High Risk\n17              5  Max Sprint   High Risk"
+}
+]
+}
+],
+"ms": 16
+},
+"papers/may2026-q4": {
+"cells": [
+{
+"code": "# %% Q4 Rebuild the final df from Q3\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nnp.random.seed(42)\ndf = pd.DataFrame(np.random.randint(1, 6, size=1000), columns=[\"Exertion_Zone\"])\nzone_names = {1: \"Recovery\", 2: \"Aerobic\", 3: \"Threshold\", 4: \"Anaerobic\", 5: \"Max Sprint\"}\ndf[\"Zone_Label\"] = df[\"Exertion_Zone\"].map(zone_names)\ndf[\"Risk_Status\"] = np.where(df[\"Exertion_Zone\"] >= 4, \"High Risk\", \"Normal\")",
+"outputs": []
+},
+{
+"code": "# %% Q4(a) Count each label first, in zone order\norder = list(zone_names.values())\ncounts = df[\"Zone_Label\"].value_counts().reindex(order)\ncounts",
+"outputs": [
+{
+"type": "text",
+"data": "Zone_Label\nRecovery      210\nAerobic       190\nThreshold     190\nAnaerobic     206\nMax Sprint    204\nName: count, dtype: int64"
+}
+]
+},
+{
+"code": "# %% Q4(a)(b)(c) One 12 x 5 canvas, risk colours, labels, grid, tight layout\nhigh = {\"Anaerobic\", \"Max Sprint\"}\ncolours = [\"crimson\" if label in high else \"steelblue\" for label in counts.index]\n\nfig, ax = plt.subplots(figsize=(12, 5))\nbars = ax.bar(counts.index, counts.values, color=colours, edgecolor=\"black\")\nax.bar_label(bars)                                     # count on top of each bar\n\nax.set_title(\"Training sessions per exertion zone (n = 1000)\")\nax.set_xlabel(\"Exertion zone\")\nax.set_ylabel(\"Number of sessions\")\nax.grid(axis=\"y\", linestyle=\"--\", alpha=0.4)           # subtle horizontal grid\nax.set_axisbelow(True)                                 # grid behind the bars\nax.set_ylim(0, counts.max() * 1.25)                    # headroom for the labels and legend\n\nfrom matplotlib.patches import Patch\nax.legend(handles=[Patch(color=\"crimson\", label=\"High intensity (zones 4 and 5)\"),\n                   Patch(color=\"steelblue\", label=\"Lower intensity (zones 1 to 3)\")],\n          loc=\"upper center\", ncol=2)\n\nplt.tight_layout()                                     # before show(), not after\nplt.show()",
+"outputs": [
+{
+"type": "image",
+"src": "/out/papers-may2026-q4-3-1.png"
+}
+]
+}
+],
+"ms": 334
+},
+"papers/sep2025-q1b": {
+"cells": [
+{
+"code": "# %% Q1(b) ONE 2D array: 7 players (rows) x 4 court positions (columns)\nimport numpy as np\n\nplayers = [f\"Player {i}\" for i in range(1, 8)]\npositions = [\"Left wing\", \"Right wing\", \"Top of key\", \"Free throw\"]\n\nnp.random.seed(11)\nsuccess = np.random.randint(0, 101, size=(7, 4))   # [0, 100] inclusive, so stop at 101\nprint(success)\nprint(\"Shape:\", success.shape)",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[25 63 80 91]\n [81 55 13 76]\n [33 71 82 24]\n [92 48 32 45]\n [ 4 34 12  1]\n [74 37 84 81]\n [91 24 17 67]]\nShape: (7, 4)\n"
+}
+]
+},
+{
+"code": "# %% Q1(b) Optional: decimal rates that still include 100\nrates = np.round(np.random.uniform(0, 100, size=(7, 4)), 1)\nrates = np.clip(rates, 0, 100)\nprint(rates)",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[98.9 77.8  2.5 92.1]\n [41.1 19.  20.4 86.4]\n [15.5 77.5 48.3 78.3]\n [ 4.5 62.1 44.2 89.8]\n [ 6.9 50.6 46.5 67.9]\n [48.5 42.7 39.8  4.3]\n [19.6 47.6  3.7  0.6]]\n"
+}
+]
+},
+{
+"code": "# %% Q1(b) A labelled read of the integer array\nbest_spot = success.argmax(axis=1)                 # column index of each player's best\nfor name, row, spot in zip(players, success, best_spot):\n    print(f\"{name}: {row.tolist()}  best from {positions[spot]}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Player 1: [25, 63, 80, 91]  best from Free throw\nPlayer 2: [81, 55, 13, 76]  best from Left wing\nPlayer 3: [33, 71, 82, 24]  best from Top of key\nPlayer 4: [92, 48, 32, 45]  best from Left wing\nPlayer 5: [4, 34, 12, 1]  best from Right wing\nPlayer 6: [74, 37, 84, 81]  best from Top of key\nPlayer 7: [91, 24, 17, 67]  best from Left wing\n"
+}
+]
+}
+],
+"ms": 2
+},
+"papers/sep2025-q2": {
+"cells": [
+{
+"code": "# %% Q2 Simulate 1000 ratings\nimport numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\n\nnp.random.seed(100)\nratings = pd.Series(np.random.randint(1, 6, size=1000), name=\"rating\")\nLABELS = {1: \"awful\", 2: \"bad\", 3: \"neutral\", 4: \"good\", 5: \"excellent\"}",
+"outputs": []
+},
+{
+"code": "# %% Q2 The five required functions\ndef calc_average(s):\n    return s.mean()\n\ndef calc_mode(s):\n    return s.mode().tolist()        # a list, because two ratings can tie\n\ndef calc_median(s):\n    return s.median()\n\ndef calc_std(s):\n    return s.std()                  # pandas default is the SAMPLE SD (ddof=1)\n\ndef plot_histogram(s):\n    counts = s.value_counts().sort_index()\n    plt.figure(figsize=(8, 5))\n    plt.hist(s, bins=np.arange(0.5, 6.5), rwidth=0.8, edgecolor=\"black\")\n    plt.xticks(list(LABELS), [f\"{k} {v}\" for k, v in LABELS.items()])\n    for k, c in counts.items():\n        plt.text(k, c + 4, str(c), ha=\"center\")\n    plt.title(\"Customer feedback ratings\")\n    plt.xlabel(\"Rating\")\n    plt.ylabel(\"Frequency\")\n    plt.show()",
+"outputs": []
+},
+{
+"code": "# %% Q2 Results\nprint(\"Average :\", round(calc_average(ratings), 3))\nprint(\"Mode    :\", calc_mode(ratings), [LABELS[m] for m in calc_mode(ratings)])\nprint(\"Median  :\", calc_median(ratings))\nprint(\"Std dev :\", round(calc_std(ratings), 4), \"(sample)\")\nprint(\"Std dev :\", round(ratings.std(ddof=0), 4), \"(population)\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Average : 3.071\nMode    : [4] ['good']\nMedian  : 3.0\nStd dev : 1.4114 (sample)\nStd dev : 1.4107 (population)\n"
+}
+]
+},
+{
+"code": "# %% Q2 Histogram\nplot_histogram(ratings)",
+"outputs": [
+{
+"type": "image",
+"src": "/out/papers-sep2025-q2-4-1.png"
+}
+]
+}
+],
+"ms": 246
+},
+"papers/sep2025-q3": {
+"cells": [
+{
+"code": "# %% Q3(a)(i) Create the DataFrame named sales\nimport pandas as pd\n\nSales_dict = {'Product1': [87, 96, 70], ' Product2': [100, 87, 90], ' Product3': [94, 77, 90],\n              ' Product4': [100, 81, 82], ' Product5': [83, 65, 85]}\n\nsales = pd.DataFrame(Sales_dict)\nprint(list(sales.columns))        # the figure's keys carry a leading space\n\n# The leading spaces make sales['Product2'] fail. Strip them once:\nsales.columns = sales.columns.str.strip()\nprint(list(sales.columns))",
+"outputs": [
+{
+"type": "stdout",
+"data": "['Product1', ' Product2', ' Product3', ' Product4', ' Product5']\n['Product1', 'Product2', 'Product3', 'Product4', 'Product5']\n"
+}
+]
+},
+{
+"code": "# %% Q3(a)(ii) Average sales for each product (one value per column)\nsales.mean()",
+"outputs": [
+{
+"type": "text",
+"data": "Product1    84.333333\nProduct2    92.333333\nProduct3    87.000000\nProduct4    87.666667\nProduct5    77.666667\ndtype: float64"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 1. Display the current sales data\nsales",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Product1</th>\n      <th>Product2</th>\n      <th>Product3</th>\n      <th>Product4</th>\n      <th>Product5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>87</td>\n      <td>100</td>\n      <td>94</td>\n      <td>100</td>\n      <td>83</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>96</td>\n      <td>87</td>\n      <td>77</td>\n      <td>81</td>\n      <td>65</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>70</td>\n      <td>90</td>\n      <td>90</td>\n      <td>82</td>\n      <td>85</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "   Product1  Product2  Product3  Product4  Product5\n0        87       100        94       100        83\n1        96        87        77        81        65\n2        70        90        90        82        85"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 2. Change the row labels to JAN, FEB, MAR\nsales.index = ['JAN', 'FEB', 'MAR']\nsales",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Product1</th>\n      <th>Product2</th>\n      <th>Product3</th>\n      <th>Product4</th>\n      <th>Product5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>JAN</th>\n      <td>87</td>\n      <td>100</td>\n      <td>94</td>\n      <td>100</td>\n      <td>83</td>\n    </tr>\n    <tr>\n      <th>FEB</th>\n      <td>96</td>\n      <td>87</td>\n      <td>77</td>\n      <td>81</td>\n      <td>65</td>\n    </tr>\n    <tr>\n      <th>MAR</th>\n      <td>70</td>\n      <td>90</td>\n      <td>90</td>\n      <td>82</td>\n      <td>85</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "     Product1  Product2  Product3  Product4  Product5\nJAN        87       100        94       100        83\nFEB        96        87        77        81        65\nMAR        70        90        90        82        85"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 3. Sales data for the first product\nsales['Product1']                 # or sales.iloc[:, 0]",
+"outputs": [
+{
+"type": "text",
+"data": "JAN    87\nFEB    96\nMAR    70\nName: Product1, dtype: int64"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 4. Sales data for January\nsales.loc['JAN']",
+"outputs": [
+{
+"type": "text",
+"data": "Product1     87\nProduct2    100\nProduct3     94\nProduct4    100\nProduct5     83\nName: JAN, dtype: int64"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 5. Sales data from January to March (label slices include the end)\nsales.loc['JAN':'MAR']",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Product1</th>\n      <th>Product2</th>\n      <th>Product3</th>\n      <th>Product4</th>\n      <th>Product5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>JAN</th>\n      <td>87</td>\n      <td>100</td>\n      <td>94</td>\n      <td>100</td>\n      <td>83</td>\n    </tr>\n    <tr>\n      <th>FEB</th>\n      <td>96</td>\n      <td>87</td>\n      <td>77</td>\n      <td>81</td>\n      <td>65</td>\n    </tr>\n    <tr>\n      <th>MAR</th>\n      <td>70</td>\n      <td>90</td>\n      <td>90</td>\n      <td>82</td>\n      <td>85</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "     Product1  Product2  Product3  Product4  Product5\nJAN        87       100        94       100        83\nFEB        96        87        77        81        65\nMAR        70        90        90        82        85"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 6. The first two months (position slices exclude the end)\nsales.iloc[:2]",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Product1</th>\n      <th>Product2</th>\n      <th>Product3</th>\n      <th>Product4</th>\n      <th>Product5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>JAN</th>\n      <td>87</td>\n      <td>100</td>\n      <td>94</td>\n      <td>100</td>\n      <td>83</td>\n    </tr>\n    <tr>\n      <th>FEB</th>\n      <td>96</td>\n      <td>87</td>\n      <td>77</td>\n      <td>81</td>\n      <td>65</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "     Product1  Product2  Product3  Product4  Product5\nJAN        87       100        94       100        83\nFEB        96        87        77        81        65"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 7. First and third months, first three products only\nsales.iloc[[0, 2], :3]",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Product1</th>\n      <th>Product2</th>\n      <th>Product3</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>JAN</th>\n      <td>87</td>\n      <td>100</td>\n      <td>94</td>\n    </tr>\n    <tr>\n      <th>MAR</th>\n      <td>70</td>\n      <td>90</td>\n      <td>90</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "     Product1  Product2  Product3\nJAN        87       100        94\nMAR        70        90        90"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 8. Highlight values of 90 or above\nsales.style.map(lambda v: 'background-color: yellow' if v >= 90 else '')",
+"outputs": [
+{
+"type": "html",
+"data": "<style type=\"text/css\">\n#T_ef04d_row0_col1, #T_ef04d_row0_col2, #T_ef04d_row0_col3, #T_ef04d_row1_col0, #T_ef04d_row2_col1, #T_ef04d_row2_col2 {\n  background-color: yellow;\n}\n</style>\n<table id=\"T_ef04d\">\n  <thead>\n    <tr>\n      <th class=\"blank level0\" >&nbsp;</th>\n      <th id=\"T_ef04d_level0_col0\" class=\"col_heading level0 col0\" >Product1</th>\n      <th id=\"T_ef04d_level0_col1\" class=\"col_heading level0 col1\" >Product2</th>\n      <th id=\"T_ef04d_level0_col2\" class=\"col_heading level0 col2\" >Product3</th>\n      <th id=\"T_ef04d_level0_col3\" class=\"col_heading level0 col3\" >Product4</th>\n      <th id=\"T_ef04d_level0_col4\" class=\"col_heading level0 col4\" >Product5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th id=\"T_ef04d_level0_row0\" class=\"row_heading level0 row0\" >JAN</th>\n      <td id=\"T_ef04d_row0_col0\" class=\"data row0 col0\" >87</td>\n      <td id=\"T_ef04d_row0_col1\" class=\"data row0 col1\" >100</td>\n      <td id=\"T_ef04d_row0_col2\" class=\"data row0 col2\" >94</td>\n      <td id=\"T_ef04d_row0_col3\" class=\"data row0 col3\" >100</td>\n      <td id=\"T_ef04d_row0_col4\" class=\"data row0 col4\" >83</td>\n    </tr>\n    <tr>\n      <th id=\"T_ef04d_level0_row1\" class=\"row_heading level0 row1\" >FEB</th>\n      <td id=\"T_ef04d_row1_col0\" class=\"data row1 col0\" >96</td>\n      <td id=\"T_ef04d_row1_col1\" class=\"data row1 col1\" >87</td>\n      <td id=\"T_ef04d_row1_col2\" class=\"data row1 col2\" >77</td>\n      <td id=\"T_ef04d_row1_col3\" class=\"data row1 col3\" >81</td>\n      <td id=\"T_ef04d_row1_col4\" class=\"data row1 col4\" >65</td>\n    </tr>\n    <tr>\n      <th id=\"T_ef04d_level0_row2\" class=\"row_heading level0 row2\" >MAR</th>\n      <td id=\"T_ef04d_row2_col0\" class=\"data row2 col0\" >70</td>\n      <td id=\"T_ef04d_row2_col1\" class=\"data row2 col1\" >90</td>\n      <td id=\"T_ef04d_row2_col2\" class=\"data row2 col2\" >90</td>\n      <td id=\"T_ef04d_row2_col3\" class=\"data row2 col3\" >82</td>\n      <td id=\"T_ef04d_row2_col4\" class=\"data row2 col4\" >85</td>\n    </tr>\n  </tbody>\n</table>\n",
+"text": " Product1 Product2 Product3 Product4 Product5\nJAN 87 100 94 100 83\nFEB 96 87 77 81 65\nMAR 70 90 90 82 85\n"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 9. Highlight values between 80 and 89\nsales.style.map(lambda v: 'background-color: lightgreen' if 80 <= v <= 89 else '')",
+"outputs": [
+{
+"type": "html",
+"data": "<style type=\"text/css\">\n#T_7b7e0_row0_col0, #T_7b7e0_row0_col4, #T_7b7e0_row1_col1, #T_7b7e0_row1_col3, #T_7b7e0_row2_col3, #T_7b7e0_row2_col4 {\n  background-color: lightgreen;\n}\n</style>\n<table id=\"T_7b7e0\">\n  <thead>\n    <tr>\n      <th class=\"blank level0\" >&nbsp;</th>\n      <th id=\"T_7b7e0_level0_col0\" class=\"col_heading level0 col0\" >Product1</th>\n      <th id=\"T_7b7e0_level0_col1\" class=\"col_heading level0 col1\" >Product2</th>\n      <th id=\"T_7b7e0_level0_col2\" class=\"col_heading level0 col2\" >Product3</th>\n      <th id=\"T_7b7e0_level0_col3\" class=\"col_heading level0 col3\" >Product4</th>\n      <th id=\"T_7b7e0_level0_col4\" class=\"col_heading level0 col4\" >Product5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th id=\"T_7b7e0_level0_row0\" class=\"row_heading level0 row0\" >JAN</th>\n      <td id=\"T_7b7e0_row0_col0\" class=\"data row0 col0\" >87</td>\n      <td id=\"T_7b7e0_row0_col1\" class=\"data row0 col1\" >100</td>\n      <td id=\"T_7b7e0_row0_col2\" class=\"data row0 col2\" >94</td>\n      <td id=\"T_7b7e0_row0_col3\" class=\"data row0 col3\" >100</td>\n      <td id=\"T_7b7e0_row0_col4\" class=\"data row0 col4\" >83</td>\n    </tr>\n    <tr>\n      <th id=\"T_7b7e0_level0_row1\" class=\"row_heading level0 row1\" >FEB</th>\n      <td id=\"T_7b7e0_row1_col0\" class=\"data row1 col0\" >96</td>\n      <td id=\"T_7b7e0_row1_col1\" class=\"data row1 col1\" >87</td>\n      <td id=\"T_7b7e0_row1_col2\" class=\"data row1 col2\" >77</td>\n      <td id=\"T_7b7e0_row1_col3\" class=\"data row1 col3\" >81</td>\n      <td id=\"T_7b7e0_row1_col4\" class=\"data row1 col4\" >65</td>\n    </tr>\n    <tr>\n      <th id=\"T_7b7e0_level0_row2\" class=\"row_heading level0 row2\" >MAR</th>\n      <td id=\"T_7b7e0_row2_col0\" class=\"data row2 col0\" >70</td>\n      <td id=\"T_7b7e0_row2_col1\" class=\"data row2 col1\" >90</td>\n      <td id=\"T_7b7e0_row2_col2\" class=\"data row2 col2\" >90</td>\n      <td id=\"T_7b7e0_row2_col3\" class=\"data row2 col3\" >82</td>\n      <td id=\"T_7b7e0_row2_col4\" class=\"data row2 col4\" >85</td>\n    </tr>\n  </tbody>\n</table>\n",
+"text": " Product1 Product2 Product3 Product4 Product5\nJAN 87 100 94 100 83\nFEB 96 87 77 81 65\nMAR 70 90 90 82 85\n"
+}
+]
+},
+{
+"code": "# %% Q3(a)(iii) 10. Set the third product's sales in the second month to 87\nsales.iloc[1, 2] = 87             # same as sales.loc['FEB', 'Product3'] = 87\nsales",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Product1</th>\n      <th>Product2</th>\n      <th>Product3</th>\n      <th>Product4</th>\n      <th>Product5</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>JAN</th>\n      <td>87</td>\n      <td>100</td>\n      <td>94</td>\n      <td>100</td>\n      <td>83</td>\n    </tr>\n    <tr>\n      <th>FEB</th>\n      <td>96</td>\n      <td>87</td>\n      <td>87</td>\n      <td>81</td>\n      <td>65</td>\n    </tr>\n    <tr>\n      <th>MAR</th>\n      <td>70</td>\n      <td>90</td>\n      <td>90</td>\n      <td>82</td>\n      <td>85</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "     Product1  Product2  Product3  Product4  Product5\nJAN        87       100        94       100        83\nFEB        96        87        87        81        65\nMAR        70        90        90        82        85"
+}
+]
+}
+],
+"ms": 168
+},
+"papers/sep2025-q4": {
+"cells": [
+{
+"code": "# %% Q4 ShopSmart transactions (list of tuples)\nsales_data = [\n    (1, 'Laptop', 1200.00, 50, '2023-06-01'),\n    (2, 'Smartphone', 800.00, 120, '2023-06-02'),\n    (3, 'Headphones', 100.00, 300, '2023-06-03'),\n    (4, 'Tablet', 600.00, 80, '2023-06-04'),\n]",
+"outputs": []
+},
+{
+"code": "# %% Q4 Total sales revenue for each product\ndef revenue_by_product(data):\n    totals = {}\n    for _, name, price, qty, _ in data:\n        totals[name] = totals.get(name, 0.0) + price * qty\n    return totals\n\nfor name, total in revenue_by_product(sales_data).items():\n    print(f\"{name:<11} {total:>11,.2f}\")\nprint(f\"{'All':<11} {sum(revenue_by_product(sales_data).values()):>11,.2f}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Laptop        60,000.00\nSmartphone    96,000.00\nHeadphones    30,000.00\nTablet        48,000.00\nAll          234,000.00\n"
+}
+]
+},
+{
+"code": "# %% Q4 Best-selling product (highest TOTAL quantity, so add up repeats first)\ndef best_seller(data):\n    qty_by_product = {}\n    for _, name, _, qty, _ in data:\n        qty_by_product[name] = qty_by_product.get(name, 0) + qty\n    name = max(qty_by_product, key=qty_by_product.get)\n    return name, qty_by_product[name]\n\nname, units = best_seller(sales_data)\nprint(f\"Best-selling product: {name} ({units} units)\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Best-selling product: Headphones (300 units)\n"
+}
+]
+},
+{
+"code": "# %% Q4 Day(s) with the highest sales volume (keep ties)\ndef peak_days(data):\n    volume = {}\n    for _, _, _, qty, date in data:\n        volume[date] = volume.get(date, 0) + qty\n    peak = max(volume.values())\n    return [d for d, v in volume.items() if v == peak], peak\n\ndays, peak = peak_days(sales_data)\nprint(f\"Highest sales volume: {days} with {peak} units\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Highest sales volume: ['2023-06-03'] with 300 units\n"
+}
+]
+}
+],
+"ms": 1
+},
+"topics/basics": {
+"cells": [
+{
+"code": "# %% Values, types and the operators exams use\nprice = 1200.0          # float\nqty = 3                 # int\nname = \"laptop\"         # str\nin_stock = True         # bool\nprint(type(price).__name__, type(qty).__name__, type(name).__name__, type(in_stock).__name__)\n\nprint(17 / 5)    # true division  -> 3.4\nprint(17 // 5)   # floor division -> 3\nprint(17 % 5)    # remainder      -> 2  (n % i == 0 means i divides n)\nprint(2 ** 10)   # power          -> 1024",
+"outputs": [
+{
+"type": "stdout",
+"data": "float int str bool\n3.4\n3\n2\n1024\n"
+}
+]
+},
+{
+"code": "# %% Casting: input() always returns a string\ntext = \"85\"                      # pretend this came from input(\"Score: \")\nprint(text + \"5\", \"vs\", int(text) + 5)\nprint(float(\"450.50\"), str(2024), int(3.99))",
+"outputs": [
+{
+"type": "stdout",
+"data": "855 vs 90\n450.5 2024 3\n"
+}
+]
+},
+{
+"code": "# %% f-strings: width, alignment and decimals\ntotal = 234000\nprint(f\"Total: {total:,.2f}\")            # thousands separator, 2 decimals\nprint(f\"|{'Laptop':<10}|{'RM':^6}|{42:>5}|\")\nprint(f\"{0.4567:.1%}\")                   # percentage",
+"outputs": [
+{
+"type": "stdout",
+"data": "Total: 234,000.00\n|Laptop    |  RM  |   42|\n45.7%\n"
+}
+]
+},
+{
+"code": "# %% String methods for cleaning raw text\nraw = \"  101-mohd-450.50 \"\nclean = raw.strip()\nparts = clean.split(\"-\")\nprint(parts)\nprint(\"mohd\".upper(), \"mohd ali\".capitalize(), \"mohd ali\".title())\nprint(\", \".join([\"a\", \"b\", \"c\"]), \"kl-ipoh\".replace(\"-\", \" to \"))\nprint(clean[:3], clean[-6:], clean[::-1][:3])   # slicing: start:stop:step",
+"outputs": [
+{
+"type": "stdout",
+"data": "['101', 'mohd', '450.50']\nMOHD Mohd ali Mohd Ali\na, b, c kl to ipoh\n101 450.50 05.\n"
+}
+]
+}
+],
+"ms": 1
+},
+"topics/control": {
+"cells": [
+{
+"code": "# %% if / elif / else: the first true branch wins\ndef grade(score):\n    if score >= 90:\n        return \"A\"\n    elif score >= 80:\n        return \"B\"\n    elif score >= 70:\n        return \"C\"\n    else:\n        return \"Below C\"\n\nfor s in [95, 80, 72, 40]:\n    print(s, grade(s))",
+"outputs": [
+{
+"type": "stdout",
+"data": "95 A\n80 B\n72 C\n40 Below C\n"
+}
+]
+},
+{
+"code": "# %% for loops and range(start, stop, step)\nprint(list(range(5)))            # 0..4, stop is never included\nprint(list(range(1, 10, 2)))     # 1 3 5 7 9\nprint(list(range(5, 0, -1)))     # count down\nfor i, subject in enumerate([\"Physics\", \"Chemistry\", \"Biology\"], start=1):\n    print(i, subject)\nfor ch in \"python\":\n    print(ch, end=\" \")           # end=\" \" keeps the output on one line\nprint()",
+"outputs": [
+{
+"type": "stdout",
+"data": "[0, 1, 2, 3, 4]\n[1, 3, 5, 7, 9]\n[5, 4, 3, 2, 1]\n1 Physics\n2 Chemistry\n3 Biology\np y t h o n \n"
+}
+]
+},
+{
+"code": "# %% while loops run until the condition turns False\nbalance, years = 1000.0, 0\nwhile balance < 2000:\n    balance *= 1.07              # forget to change balance and the loop never ends\n    years += 1\nprint(f\"Doubled after {years} years: {balance:.2f}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "Doubled after 11 years: 2104.85\n"
+}
+]
+},
+{
+"code": "# %% break, continue and pass\nfor n in range(1, 20):\n    if n % 2 == 0:\n        continue                 # skip even numbers\n    if n > 9:\n        break                    # leave the loop completely\n    print(n, end=\" \")\nprint()\nfor n in range(3):\n    pass                         # placeholder: a block that does nothing yet",
+"outputs": [
+{
+"type": "stdout",
+"data": "1 3 5 7 9 \n"
+}
+]
+},
+{
+"code": "# %% Perfect numbers: the lecturer's case study (factors up to N // 2)\ndef is_perfect(n):\n    sum_factors = 0\n    for i in range(1, n // 2 + 1):\n        if n % i == 0:\n            sum_factors += i\n    return n > 1 and sum_factors == n\n\nprint([n for n in range(1, 1000) if is_perfect(n)])",
+"outputs": [
+{
+"type": "stdout",
+"data": "[6, 28, 496]\n"
+}
+]
+}
+],
+"ms": 17
+},
+"topics/functions": {
+"cells": [
+{
+"code": "# %% def, parameters, return and default values\ndef repeat_item(item, count=2):\n    \"\"\"Generalise [2] * 5: return a list of item repeated count times.\"\"\"\n    return [item] * count\n\nprint(repeat_item(2, 5))\nprint(repeat_item(\"x\"))          # uses the default count",
+"outputs": [
+{
+"type": "stdout",
+"data": "[2, 2, 2, 2, 2]\n['x', 'x']\n"
+}
+]
+},
+{
+"code": "# %% *args collects any number of positional arguments as a tuple\ndef sum_all(*args):\n    return sum(args)\n\nprint(sum_all(10, 20, 30, 40))",
+"outputs": [
+{
+"type": "stdout",
+"data": "100\n"
+}
+]
+},
+{
+"code": "# %% **kwargs collects keyword arguments as a dictionary\ndef profile(**info):\n    return \", \".join(f\"{k}={v}\" for k, v in info.items())\n\nprint(profile(name=\"Alex\", role=\"Developer\"))",
+"outputs": [
+{
+"type": "stdout",
+"data": "name=Alex, role=Developer\n"
+}
+]
+},
+{
+"code": "# %% Boolean functions return True or False and read like questions\ndef is_leap_year(year):\n    return (year % 4 == 0 and year % 100 != 0) or year % 400 == 0\n\nprint(is_leap_year(2024), is_leap_year(1900), is_leap_year(2000))",
+"outputs": [
+{
+"type": "stdout",
+"data": "True False True\n"
+}
+]
+},
+{
+"code": "# %% lambda, map, filter and sorted(key=...)\nnums = [3, 8, 1, 9, 4]\nprint(list(map(lambda x: x * x, nums)))\nprint(list(filter(lambda x: x % 2 == 0, nums)))\nstock = {\"mice\": 50, \"laptops\": 15, \"monitors\": 8}\nprint(sorted(stock, key=stock.get))           # keys ordered by their values",
+"outputs": [
+{
+"type": "stdout",
+"data": "[9, 64, 1, 81, 16]\n[8, 4]\n['monitors', 'laptops', 'mice']\n"
+}
+]
+},
+{
+"code": "# %% Scope: names made inside a function stay inside\ncounter = 0\ndef bump():\n    counter = 99                 # a new local name, the global is untouched\n    return counter\nprint(bump(), counter)",
+"outputs": [
+{
+"type": "stdout",
+"data": "99 0\n"
+}
+]
+}
+],
+"ms": 2
+},
+"topics/numpy": {
+"cells": [
+{
+"code": "# %% Creating arrays\nimport numpy as np\n\na = np.array([[1, 2, 3], [4, 5, 6]])\nprint(a.ndim, a.shape, a.size)\nprint(np.arange(0, 10, 2), np.linspace(0, 1, 5))\nprint(np.zeros((2, 3)), np.ones(3), np.full((2, 2), 7), sep=\"\\n\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "2 (2, 3) 6\n[0 2 4 6 8] [0.   0.25 0.5  0.75 1.  ]\n[[0. 0. 0.]\n [0. 0. 0.]]\n[1. 1. 1.]\n[[7 7]\n [7 7]]\n"
+}
+]
+},
+{
+"code": "# %% Random numbers: seed first, and remember randint excludes the stop\nnp.random.seed(0)\nprint(np.random.randint(1, 6, size=10))            # integers 1..5\nprint(np.random.uniform(0, 100, size=3).round(1))  # floats in [0, 100)\nprint(np.random.normal(70, 10, size=3).round(1))   # mean 70, SD 10\nprint(np.random.choice([\"H\", \"T\"], size=6))",
+"outputs": [
+{
+"type": "stdout",
+"data": "[5 1 4 4 4 2 4 3 5 1]\n[96.4 38.3 79.2]\n[95.5 80.8 74.8]\n['T' 'H' 'H' 'T' 'H' 'T']\n"
+}
+]
+},
+{
+"code": "# %% Indexing and slicing a 2D array: [row, column]\nm = np.arange(1, 13).reshape(3, 4)\nprint(m)\nprint(m[0, 2], m[-1, -1])          # single cells\nprint(m[1], m[:, 0])               # a row, a column\nprint(m[:2, 1:3])                  # a block\nprint(m[m > 6])                    # boolean mask",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[ 1  2  3  4]\n [ 5  6  7  8]\n [ 9 10 11 12]]\n3 12\n[5 6 7 8] [1 5 9]\n[[2 3]\n [6 7]]\n[ 7  8  9 10 11 12]\n"
+}
+]
+},
+{
+"code": "# %% axis: 0 goes down the rows, 1 goes across the columns\nprint(\"column sums:\", m.sum(axis=0))\nprint(\"row means  :\", m.mean(axis=1))\nprint(\"max per row at column:\", m.argmax(axis=1))",
+"outputs": [
+{
+"type": "stdout",
+"data": "column sums: [15 18 21 24]\nrow means  : [ 2.5  6.5 10.5]\nmax per row at column: [3 3 3]\n"
+}
+]
+},
+{
+"code": "# %% Vectorised maths and broadcasting (no loops)\nprices = np.array([1200.0, 800.0, 100.0])\nqty = np.array([50, 120, 300])\nprint(prices * qty)                # element-wise\nprint(prices * 1.08)               # a scalar broadcasts to every element\nprint(m - m.mean(axis=0))          # a row of means broadcasts down the rows",
+"outputs": [
+{
+"type": "stdout",
+"data": "[60000. 96000. 30000.]\n[1296.  864.  108.]\n[[-4. -4. -4. -4.]\n [ 0.  0.  0.  0.]\n [ 4.  4.  4.  4.]]\n"
+}
+]
+},
+{
+"code": "# %% * is element-wise, @ (or np.dot) is the matrix product\nA = np.array([[1, 2], [3, 4]])\nB = np.array([[5, 6], [7, 8]])\nprint(A * B)\nprint(A @ B)",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[ 5 12]\n [21 32]]\n[[19 22]\n [43 50]]\n"
+}
+]
+},
+{
+"code": "# %% Copies vs views: a slice shares memory\nv = m[0]            # a view\nc = m[0].copy()     # an independent copy\nv[0] = 100\nprint(m[0, 0], c[0])",
+"outputs": [
+{
+"type": "stdout",
+"data": "100 1\n"
+}
+]
+},
+{
+"code": "# %% Reshape, stack and split\nx = np.arange(6)\nprint(x.reshape(2, 3), x.reshape(-1, 1).shape)\nprint(np.vstack([x, x * 10]), np.hstack([x, x]), sep=\"\\n\")\nprint(np.split(x, 3))",
+"outputs": [
+{
+"type": "stdout",
+"data": "[[0 1 2]\n [3 4 5]] (6, 1)\n[[ 0  1  2  3  4  5]\n [ 0 10 20 30 40 50]]\n[0 1 2 3 4 5 0 1 2 3 4 5]\n[array([0, 1]), array([2, 3]), array([4, 5])]\n"
+}
+]
+}
+],
+"ms": 8
+},
+"topics/pandas": {
+"cells": [
+{
+"code": "# %% Series and DataFrame\nimport numpy as np\nimport pandas as pd\n\ns = pd.Series([87, 96, 70], index=[\"JAN\", \"FEB\", \"MAR\"], name=\"Product1\")\nprint(s)\ndf = pd.DataFrame({\"Product1\": [87, 96, 70], \"Product2\": [100, 87, 90]},\n                  index=[\"JAN\", \"FEB\", \"MAR\"])\ndf",
+"outputs": [
+{
+"type": "stdout",
+"data": "JAN    87\nFEB    96\nMAR    70\nName: Product1, dtype: int64\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Product1</th>\n      <th>Product2</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>JAN</th>\n      <td>87</td>\n      <td>100</td>\n    </tr>\n    <tr>\n      <th>FEB</th>\n      <td>96</td>\n      <td>87</td>\n    </tr>\n    <tr>\n      <th>MAR</th>\n      <td>70</td>\n      <td>90</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "     Product1  Product2\nJAN        87       100\nFEB        96        87\nMAR        70        90"
+}
+]
+},
+{
+"code": "# %% From a NumPy array, with labels\narr = np.array([[51, 92], [71, 60], [82, 86]])\npd.DataFrame(arr, index=[\"A\", \"B\", \"C\"], columns=[\"Exam 1\", \"Exam 2\"])",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Exam 1</th>\n      <th>Exam 2</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>A</th>\n      <td>51</td>\n      <td>92</td>\n    </tr>\n    <tr>\n      <th>B</th>\n      <td>71</td>\n      <td>60</td>\n    </tr>\n    <tr>\n      <th>C</th>\n      <td>82</td>\n      <td>86</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "   Exam 1  Exam 2\nA      51      92\nB      71      60\nC      82      86"
+}
+]
+},
+{
+"code": "# %% loc uses labels (end included), iloc uses positions (end excluded)\nprint(df.loc[\"JAN\":\"FEB\", \"Product2\"].tolist())\nprint(df.iloc[0:1, 1].tolist())\nprint(df.loc[\"MAR\"].tolist(), df[\"Product1\"].tolist())",
+"outputs": [
+{
+"type": "stdout",
+"data": "[100, 87]\n[100]\n[70, 90] [87, 96, 70]\n"
+}
+]
+},
+{
+"code": "# %% Boolean filtering: brackets around each condition, & | ~ not and/or\nscores = pd.DataFrame({\"name\": [\"Aina\", \"Ben\", \"Chong\", \"Devi\"],\n                       \"zone\": [1, 4, 5, 2], \"score\": [88, 72, 95, 60]})\nscores[(scores[\"zone\"] >= 4) & (scores[\"score\"] > 80)]",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>name</th>\n      <th>zone</th>\n      <th>score</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>2</th>\n      <td>Chong</td>\n      <td>5</td>\n      <td>95</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "    name  zone  score\n2  Chong     5     95"
+}
+]
+},
+{
+"code": "# %% New columns: map a dictionary, np.where for two outcomes, apply for any rule\nscores[\"label\"] = scores[\"zone\"].map({1: \"Recovery\", 2: \"Aerobic\", 4: \"Anaerobic\", 5: \"Max Sprint\"})\nscores[\"risk\"] = np.where(scores[\"zone\"] >= 4, \"High Risk\", \"Normal\")\nscores[\"band\"] = scores[\"score\"].apply(lambda x: \"A\" if x >= 90 else \"B\" if x >= 70 else \"C\")\nscores",
+"outputs": [
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>name</th>\n      <th>zone</th>\n      <th>score</th>\n      <th>label</th>\n      <th>risk</th>\n      <th>band</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>Aina</td>\n      <td>1</td>\n      <td>88</td>\n      <td>Recovery</td>\n      <td>Normal</td>\n      <td>B</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>Ben</td>\n      <td>4</td>\n      <td>72</td>\n      <td>Anaerobic</td>\n      <td>High Risk</td>\n      <td>B</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>Chong</td>\n      <td>5</td>\n      <td>95</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n      <td>A</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>Devi</td>\n      <td>2</td>\n      <td>60</td>\n      <td>Aerobic</td>\n      <td>Normal</td>\n      <td>C</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "    name  zone  score       label       risk band\n0   Aina     1     88    Recovery     Normal    B\n1    Ben     4     72   Anaerobic  High Risk    B\n2  Chong     5     95  Max Sprint  High Risk    A\n3   Devi     2     60     Aerobic     Normal    C"
+}
+]
+},
+{
+"code": "# %% Count, group and sort\nprint(scores[\"risk\"].value_counts())\nprint(scores.groupby(\"risk\")[\"score\"].mean())\nscores.sort_values(\"score\", ascending=False).head(2)",
+"outputs": [
+{
+"type": "stdout",
+"data": "risk\nNormal       2\nHigh Risk    2\nName: count, dtype: int64\nrisk\nHigh Risk    83.5\nNormal       74.0\nName: score, dtype: float64\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>name</th>\n      <th>zone</th>\n      <th>score</th>\n      <th>label</th>\n      <th>risk</th>\n      <th>band</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>2</th>\n      <td>Chong</td>\n      <td>5</td>\n      <td>95</td>\n      <td>Max Sprint</td>\n      <td>High Risk</td>\n      <td>A</td>\n    </tr>\n    <tr>\n      <th>0</th>\n      <td>Aina</td>\n      <td>1</td>\n      <td>88</td>\n      <td>Recovery</td>\n      <td>Normal</td>\n      <td>B</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "    name  zone  score       label       risk band\n2  Chong     5     95  Max Sprint  High Risk    A\n0   Aina     1     88    Recovery     Normal    B"
+}
+]
+},
+{
+"code": "# %% Missing values\nt = pd.DataFrame({\"x\": [1.0, np.nan, 3.0], \"y\": [np.nan, np.nan, 6.0]})\nprint(t.isna().sum().to_dict())\nprint(t.dropna().shape, t.dropna(how=\"all\").shape)\nt.fillna(t.mean())",
+"outputs": [
+{
+"type": "stdout",
+"data": "{'x': 1, 'y': 2}\n(1, 2) (2, 2)\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>x</th>\n      <th>y</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>1.0</td>\n      <td>6.0</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>2.0</td>\n      <td>6.0</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>3.0</td>\n      <td>6.0</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "     x    y\n0  1.0  6.0\n1  2.0  6.0\n2  3.0  6.0"
+}
+]
+},
+{
+"code": "# %% Reading and writing CSV files\nscores.to_csv(\"scores.csv\", index=False)\nback = pd.read_csv(\"scores.csv\")\nprint(back.shape)\nback.describe()",
+"outputs": [
+{
+"type": "stdout",
+"data": "(4, 6)\n"
+},
+{
+"type": "html",
+"data": "<div>\n\n<table class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>zone</th>\n      <th>score</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>count</th>\n      <td>4.000000</td>\n      <td>4.000000</td>\n    </tr>\n    <tr>\n      <th>mean</th>\n      <td>3.000000</td>\n      <td>78.750000</td>\n    </tr>\n    <tr>\n      <th>std</th>\n      <td>1.825742</td>\n      <td>15.777093</td>\n    </tr>\n    <tr>\n      <th>min</th>\n      <td>1.000000</td>\n      <td>60.000000</td>\n    </tr>\n    <tr>\n      <th>25%</th>\n      <td>1.750000</td>\n      <td>69.000000</td>\n    </tr>\n    <tr>\n      <th>50%</th>\n      <td>3.000000</td>\n      <td>80.000000</td>\n    </tr>\n    <tr>\n      <th>75%</th>\n      <td>4.250000</td>\n      <td>89.750000</td>\n    </tr>\n    <tr>\n      <th>max</th>\n      <td>5.000000</td>\n      <td>95.000000</td>\n    </tr>\n  </tbody>\n</table>\n</div>",
+"text": "           zone      score\ncount  4.000000   4.000000\nmean   3.000000  78.750000\nstd    1.825742  15.777093\nmin    1.000000  60.000000\n25%    1.750000  69.000000\n50%    3.000000  80.000000\n75%    4.250000  89.750000\nmax    5.000000  95.000000"
+}
+]
+}
+],
+"ms": 61
+},
+"topics/stats": {
+"cells": [
+{
+"code": "# %% The four statistics every Q2 asks for\nimport numpy as np\nimport statistics\n\nnp.random.seed(1)\nr = np.random.randint(1, 6, size=20)\nprint(r)\nprint(\"mean  :\", np.mean(r))\nprint(\"median:\", np.median(r))\n\nvalues, counts = np.unique(r, return_counts=True)\nprint(\"counts:\", dict(zip(values.tolist(), counts.tolist())))\nprint(\"mode  :\", values[np.argmax(counts)])           # NumPy has no np.mode()\nprint(\"mode  :\", statistics.mode(r.tolist()))         # standard library\nprint(\"mode  :\", np.bincount(r).argmax())            # works for non-negative ints",
+"outputs": [
+{
+"type": "stdout",
+"data": "[4 5 1 2 4 1 1 2 5 5 2 3 5 3 5 4 5 3 5 3]\nmean  : 3.4\nmedian: 3.5\ncounts: {1: 3, 2: 3, 3: 4, 4: 3, 5: 7}\nmode  : 5\nmode  : 5\nmode  : 5\n"
+}
+]
+},
+{
+"code": "# %% Population vs sample standard deviation\nprint(\"population SD (ddof=0):\", round(np.std(r), 4))\nprint(\"sample SD     (ddof=1):\", round(np.std(r, ddof=1), 4))\nprint(\"statistics.stdev      :\", round(statistics.stdev(r.tolist()), 4))   # sample\nprint(\"statistics.pstdev     :\", round(statistics.pstdev(r.tolist()), 4))  # population",
+"outputs": [
+{
+"type": "stdout",
+"data": "population SD (ddof=0): 1.4629\nsample SD     (ddof=1): 1.5009\nstatistics.stdev      : 1.5009\nstatistics.pstdev     : 1.4629\n"
+}
+]
+},
+{
+"code": "# %% Ties: more than one mode\ntied = np.array([1, 1, 2, 2, 3])\nvals, cnts = np.unique(tied, return_counts=True)\nprint(\"all modes:\", vals[cnts == cnts.max()])\nprint(\"statistics.multimode:\", statistics.multimode(tied.tolist()))",
+"outputs": [
+{
+"type": "stdout",
+"data": "all modes: [1 2]\nstatistics.multimode: [1, 2]\n"
+}
+]
+},
+{
+"code": "# %% Spread and position\nprint(\"variance (sample):\", round(np.var(r, ddof=1), 4))\nprint(\"range            :\", np.ptp(r))\nprint(\"quartiles        :\", np.percentile(r, [25, 50, 75]))",
+"outputs": [
+{
+"type": "stdout",
+"data": "variance (sample): 2.2526\nrange            : 4\nquartiles        : [2.  3.5 5. ]\n"
+}
+]
+}
+],
+"ms": 4
+},
+"topics/structures": {
+"cells": [
+{
+"code": "# %% Lists: ordered and mutable\npassenger_line = [\"Alice\", \"Bob\", \"Charlie\", \"David\", \"Eva\"]\npriority, *rest = passenger_line          # unpacking\nprint(priority, rest, len(rest))\npassenger_line.append(\"Farid\")\npassenger_line.remove(\"Bob\")\nprint(passenger_line, passenger_line[1:3], passenger_line[-1])\nprint([p.upper() for p in passenger_line if len(p) <= 5])   # comprehension",
+"outputs": [
+{
+"type": "stdout",
+"data": "Alice ['Bob', 'Charlie', 'David', 'Eva'] 4\n['Alice', 'Charlie', 'David', 'Eva', 'Farid'] ['Charlie', 'David'] Farid\n['ALICE', 'DAVID', 'EVA', 'FARID']\n"
+}
+]
+},
+{
+"code": "# %% Tuples: ordered and immutable, ideal for one record\nrecord = (\"101\", \"MOHD\", 450.5)\ncust_id, name, amount = record\nprint(name, amount)\ntry:\n    record[2] = 0\nexcept TypeError as e:\n    print(\"TypeError:\", e)",
+"outputs": [
+{
+"type": "stdout",
+"data": "MOHD 450.5\nTypeError: 'tuple' object does not support item assignment\n"
+}
+]
+},
+{
+"code": "# %% Dictionaries: key -> value, keys are unique\nemployee = {\"name\": \"Alex\", \"role\": \"Developer\", \"salary\": 5000, \"role\": \"Manager\"}\nprint(employee)                           # the later \"role\" replaced the first\nemployee[\"salary\"] = 5500                 # mutable: change in place\nemployee[\"dept\"] = \"IT\"\nprint(employee.get(\"bonus\", 0), list(employee.keys()))",
+"outputs": [
+{
+"type": "stdout",
+"data": "{'name': 'Alex', 'role': 'Manager', 'salary': 5000}\n0 ['name', 'role', 'salary', 'dept']\n"
+}
+]
+},
+{
+"code": "# %% Counting and sorting with a dictionary\nwords = \"big data big value big volume data\".split()\ncounts = {}\nfor w in words:\n    counts[w] = counts.get(w, 0) + 1\nprint(counts)\nAseanX = {\"Malaysia\": \"Kuala Lumpur\", \"Indonesia\": \"Jakarta\", \"Philipines\": \"Manila\",\n          \"Brunei\": \"Bandar Seri Begawan\", \"Thailand\": \"Bangkok\"}\nfor country in sorted(AseanX):\n    print(f\"{country:<11} {AseanX[country]}\")",
+"outputs": [
+{
+"type": "stdout",
+"data": "{'big': 3, 'data': 2, 'value': 1, 'volume': 1}\nBrunei      Bandar Seri Begawan\nIndonesia   Jakarta\nMalaysia    Kuala Lumpur\nPhilipines  Manila\nThailand    Bangkok\n"
+}
+]
+},
+{
+"code": "# %% Sets: unique values and fast membership\na = {\"python\", \"numpy\", \"pandas\"}\nb = {\"pandas\", \"matplotlib\"}\nprint(sorted(a | b), sorted(a & b), sorted(a - b), \"numpy\" in a)   # sets have no order; sort to print\nprint(sorted(set([3, 1, 3, 2, 1])))",
+"outputs": [
+{
+"type": "stdout",
+"data": "['matplotlib', 'numpy', 'pandas', 'python'] ['pandas'] ['numpy', 'python'] True\n[1, 2, 3]\n"
+}
+]
+}
+],
+"ms": 2
+},
+"topics/viz": {
+"cells": [
+{
+"code": "# %% The structure of every exam chart\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nlabels = [\"Recovery\", \"Aerobic\", \"Threshold\", \"Anaerobic\", \"Max Sprint\"]\ncounts = [210, 190, 190, 206, 204]\ncolours = [\"crimson\" if l in (\"Anaerobic\", \"Max Sprint\") else \"steelblue\" for l in labels]\n\nfig, ax = plt.subplots(figsize=(8, 4))     # 1. canvas\nax.bar(labels, counts, color=colours)      # 2. the plot\nax.set_title(\"Sessions per zone\")          # 3. title and axis labels\nax.set_xlabel(\"Zone\")\nax.set_ylabel(\"Sessions\")\nax.grid(axis=\"y\", alpha=0.3)               # 4. subtle grid behind the bars\nax.set_axisbelow(True)\nplt.tight_layout()                         # 5. layout BEFORE show\nplt.show()",
+"outputs": [
+{
+"type": "image",
+"src": "/out/topics-viz-1-1.png"
+}
+]
+},
+{
+"code": "# %% Histogram of discrete ratings: centre the bins on the integers\nnp.random.seed(3)\nratings = np.random.randint(1, 6, size=500)\nplt.figure(figsize=(6, 3.5))\nplt.hist(ratings, bins=np.arange(0.5, 6.5, 1), rwidth=0.8, edgecolor=\"black\")\nplt.xticks(range(1, 6))\nplt.title(\"Ratings histogram\")\nplt.xlabel(\"Rating\")\nplt.ylabel(\"Frequency\")\nplt.show()",
+"outputs": [
+{
+"type": "image",
+"src": "/out/topics-viz-2-1.png"
+}
+]
+},
+{
+"code": "# %% Line, scatter and pie on one figure with subplots\nx = np.arange(1, 13)\ny = 100 + 10 * np.sin(x / 2)\nfig, axes = plt.subplots(1, 3, figsize=(12, 3.5))\naxes[0].plot(x, y, marker=\"o\")\naxes[0].set_title(\"Line: a trend over time\")\naxes[1].scatter(np.random.rand(30), np.random.rand(30))\naxes[1].set_title(\"Scatter: two variables\")\naxes[2].pie([45, 30, 25], labels=[\"Laptop\", \"Phone\", \"Tablet\"], autopct=\"%1.0f%%\")\naxes[2].set_title(\"Pie: parts of a whole\")\nplt.tight_layout()\nplt.show()",
+"outputs": [
+{
+"type": "image",
+"src": "/out/topics-viz-3-1.png"
+}
+]
+},
+{
+"code": "# %% Pandas can plot directly\nimport pandas as pd\ndf = pd.DataFrame({\"month\": [\"Jan\", \"Feb\", \"Mar\"], \"sales\": [87, 96, 70]})\nax = df.plot(x=\"month\", y=\"sales\", kind=\"bar\", legend=False, figsize=(5, 3), title=\"Sales\")\nax.set_ylabel(\"Units\")\nplt.tight_layout()\nplt.show()",
+"outputs": [
+{
+"type": "image",
+"src": "/out/topics-viz-4-1.png"
+}
+]
+}
+],
+"ms": 1326
+}
+}

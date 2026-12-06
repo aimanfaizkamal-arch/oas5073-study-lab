@@ -1,180 +1,92 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CourseDrawer } from './components/CourseDrawer';
-import { ExercisesView } from './components/ExercisesView';
-import { LabsView } from './components/LabsView';
-import { MockExamView } from './components/MockExamView';
-import { OverviewView } from './components/OverviewView';
-import { PastPapersView } from './components/PastPapersView';
-import { ReferenceView } from './components/ReferenceView';
-import { TopNav } from './components/TopNav';
-import { TopicsView } from './components/TopicsView';
-import { useStudyState } from './hooks/useStudyState';
-import type { RouteView } from './types';
+import { useEffect, useState } from 'react';
+import { buildMeta } from './lib/outputs';
+import { useRoute } from './lib/route';
+import { Exercises } from './screens/Exercises';
+import { Home } from './screens/Home';
+import { PaperScreen, PapersIndex } from './screens/Papers';
+import { Practice } from './screens/Practice';
+import { QuestionScreen } from './screens/Question';
+import { Reference } from './screens/Reference';
+import { TopicScreen, TopicsIndex } from './screens/Topics';
 
-interface ParsedRoute {
-  view: RouteView;
-  param1?: string;
-  param2?: string;
-}
+const NAV: [string, string][] = [
+  ['papers', 'Past papers'],
+  ['topics', 'Topics'],
+  ['exercises', 'Exercises'],
+  ['practice', 'Practice paper'],
+  ['reference', 'Exam day'],
+];
 
-function parseHash(rawHash: string): ParsedRoute {
-  const cleaned = rawHash.replace(/^#\/?/, '').trim();
-  if (!cleaned) return { view: 'overview' };
-  const parts = cleaned.split('/').filter(Boolean);
-  const head = parts[0] as RouteView;
-  const allowed: RouteView[] = [
-    'overview',
-    'papers',
-    'exercises',
-    'topics',
-    'labs',
-    'reference',
-    'mock',
-  ];
-  if (!allowed.includes(head)) return { view: 'overview' };
-  return { view: head, param1: parts[1], param2: parts[2] };
+function section(view: string) {
+  if (view === 'q') return 'papers';
+  return view;
 }
 
 export function App() {
-  const [route, setRoute] = useState<ParsedRoute>(() => parseHash(window.location.hash));
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const route = useRoute();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [route.view, route.a]);
 
-  const {
-    state,
-    toggleMasteredQuestion,
-    toggleCompletedTopic,
-    setWorkingDraft,
-    setTopicNote,
-    setCheckAnswer,
-    setMockWorking,
-    setMockMark,
-    setMockSubmitted,
-    setMockRemainingSeconds,
-    resetMockExam,
-    recordLastVisited,
-  } = useStudyState();
+  let screen;
+  switch (route.view) {
+    case 'papers':
+      screen = route.a ? <PaperScreen id={route.a} /> : <PapersIndex />;
+      break;
+    case 'q':
+      screen = <QuestionScreen id={route.a ?? ''} />;
+      break;
+    case 'topics':
+      screen = route.a ? <TopicScreen id={route.a} /> : <TopicsIndex />;
+      break;
+    case 'exercises':
+      screen = <Exercises setId={route.a} />;
+      break;
+    case 'practice':
+      screen = <Practice />;
+      break;
+    case 'reference':
+      screen = <Reference />;
+      break;
+    default:
+      screen = <Home />;
+  }
 
-  useEffect(() => {
-    const onHashChange = () => {
-      setRoute(parseHash(window.location.hash));
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  const navigate = useCallback((hash: string) => {
-    const normalized = hash.startsWith('#') ? hash : `#${hash}`;
-    if (window.location.hash !== normalized) {
-      window.location.hash = normalized;
-    } else {
-      setRoute(parseHash(normalized));
-    }
-  }, []);
-
-  const handleRecordVisit = useCallback(
-    (label: string, hash: string) => {
-      const parsed = parseHash(hash);
-      recordLastVisited(parsed.view, label, hash);
-    },
-    [recordLastVisited],
-  );
-
+  const active = section(route.view);
   return (
-    <div className="app-shell">
-      <TopNav
-        activeRoute={route.view}
-        onNavigate={navigate}
-        onOpenDrawer={() => setDrawerOpen(true)}
-      />
-
-      <main className="main-workspace">
-        <div className="container">
-          {route.view === 'overview' ? (
-            <OverviewView state={state} onNavigate={navigate} />
-          ) : null}
-
-          {route.view === 'papers' ? (
-            <PastPapersView
-              paperId={route.param1}
-              questionId={route.param2}
-              state={state}
-              onNavigate={navigate}
-              onToggleMastered={toggleMasteredQuestion}
-              onSetDraft={setWorkingDraft}
-              onRecordVisit={handleRecordVisit}
-            />
-          ) : null}
-
-          {route.view === 'exercises' ? (
-            <ExercisesView
-              setId={route.param1}
-              state={state}
-              onNavigate={navigate}
-              onToggleMastered={toggleMasteredQuestion}
-              onSetDraft={setWorkingDraft}
-              onRecordVisit={handleRecordVisit}
-            />
-          ) : null}
-
-          {route.view === 'topics' ? (
-            <TopicsView
-              topicId={route.param1}
-              state={state}
-              onNavigate={navigate}
-              onToggleCompleted={toggleCompletedTopic}
-              onSetCheckAnswer={setCheckAnswer}
-              onSetNote={setTopicNote}
-              onRecordVisit={handleRecordVisit}
-            />
-          ) : null}
-
-          {route.view === 'labs' ? (
-            <LabsView
-              labId={route.param1}
-              onNavigate={navigate}
-              onRecordVisit={handleRecordVisit}
-            />
-          ) : null}
-
-          {route.view === 'reference' ? (
-            <ReferenceView
-              tab={route.param1}
-              onNavigate={navigate}
-              onRecordVisit={handleRecordVisit}
-            />
-          ) : null}
-
-          {route.view === 'mock' ? (
-            <MockExamView
-              state={state}
-              onNavigate={navigate}
-              onSetWorking={setMockWorking}
-              onSetMark={setMockMark}
-              onSetSubmitted={setMockSubmitted}
-              onSetRemainingSeconds={setMockRemainingSeconds}
-              onResetMock={resetMockExam}
-              onRecordVisit={handleRecordVisit}
-            />
-          ) : null}
+    <>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
+        Skip to content
+      </a>
+      <header className="topbar">
+        <div className="container topbar__inner">
+          <a className="wordmark" href="#/" aria-label="OAS5073 Study Lab, home">
+            OAS5073 <span>Study Lab</span>
+          </a>
+          <button type="button" className="btn topbar__menu" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu((m) => !m)}>
+            Menu
+          </button>
+          <nav id="nav" className={`topbar__nav ${menu ? 'is-open' : ''}`} aria-label="Main">
+            {NAV.map(([key, label]) => (
+              <a key={key} href={`#/${key}`} aria-current={active === key ? 'page' : undefined}>
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
+      </header>
+      <main id="main" tabIndex={-1}>
+        {screen}
       </main>
-
-      <footer className="app-footer">
-        <div className="container app-footer__inner">
-          <span>OAS5073 Data Analytical Programming Study Lab (Universiti Teknologi PETRONAS)</span>
-          <span>All Python answers verified on Python 3.11 with NumPy and Pandas. Progress saves locally.</span>
+      <footer className="footer">
+        <div className="container footer__inner">
+          <p>
+            OAS5073 Data Analytical Programming, Universiti Teknologi PETRONAS. A personal revision lab built from the course notes and past papers; not an official UTP site.
+          </p>
+          <p>
+            Every answer was run on Python {buildMeta.python} with NumPy {buildMeta.numpy}, pandas {buildMeta.pandas} and Matplotlib {buildMeta.matplotlib} on {buildMeta.date}. Progress is saved in this browser only.
+          </p>
         </div>
       </footer>
-
-      <CourseDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onNavigate={navigate}
-        state={state}
-      />
-    </div>
+    </>
   );
 }
-
-export default App;
