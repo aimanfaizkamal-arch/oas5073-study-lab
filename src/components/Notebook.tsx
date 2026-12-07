@@ -84,7 +84,7 @@ export function Notebook({ id, cells }: { id: string; cells?: [number, number] }
       </div>
       {hidden > 0 ? <p className="notebook__note">Cells 1 to {hidden} set up the data and run first; they are shown with the earlier part.</p> : null}
       {runError ? <p className="notebook__error" role="alert">{runError}</p> : null}
-      <ol className="cells" start={from}>
+      <ol className="cells" start={from} style={{ counterReset: `cell ${from - 1}` }}>
         {shown.map((src, i) => {
           const index = hidden + i;
           return (

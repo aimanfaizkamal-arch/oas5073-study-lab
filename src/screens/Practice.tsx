@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { practicePaper } from '../content/papers';
+import { Masthead } from '../components/Masthead';
 import { Prose } from '../components/Text';
 import { update, useProgress } from '../lib/progress';
 
@@ -34,12 +35,12 @@ export function Practice() {
   const setPractice = (patch: Partial<typeof progress.practice>) => update((p) => ({ ...p, practice: { ...p.practice, ...patch } }));
 
   return (
-    <div className="container page">
-      <header className="page-head">
-        <h1>Practice paper</h1>
-        <p className="lead">{practicePaper.note}</p>
-      </header>
-
+    <>
+      <Masthead className="masthead--split">
+        <div className="page-head">
+          <h1>Practice paper</h1>
+          <p className="lead">{practicePaper.note}</p>
+        </div>
       <section className="timer" aria-label="Exam timer">
         <p className="timer__clock figure" role="timer" aria-live="off">
           {clock(remaining)}
@@ -63,8 +64,13 @@ export function Practice() {
             Reset timer
           </button>
         </div>
+        <span className="meter meter--timer" aria-hidden="true">
+          <i style={{ width: `${(remaining / FOUR_HOURS) * 100}%` }} />
+        </span>
         <p className="caption">{remaining === 0 ? 'Time is up. Stop writing and mark your answers.' : 'The timer keeps going if you leave this page; it lives in this browser.'}</p>
       </section>
+      </Masthead>
+      <div className="container page">
 
       <ol className="paper">
         {practicePaper.questions.map((q) => (
@@ -110,6 +116,7 @@ export function Practice() {
       <p className="total">
         Your total <span className="figure">{total}</span> of 100
       </p>
-    </div>
+      </div>
+    </>
   );
 }

@@ -2,14 +2,15 @@ import { exerciseSets } from '../content/exercises';
 import { CopyButton, Listing } from '../components/Code';
 import { Flow } from '../components/Flow';
 import { Notebook } from '../components/Notebook';
+import { Masthead } from '../components/Masthead';
 import { Inline, Prose } from '../components/Text';
 
 export function Exercises({ setId }: { setId?: string }) {
   const set = exerciseSets.find((s) => s.id === setId) ?? exerciseSets[0];
   return (
-    <div className="container page with-rail">
-      <div className="main-col">
-        <header className="page-head">
+    <>
+      <Masthead>
+        <div className="page-head">
           <h1>Lecturer exercises</h1>
           <p className="lead">Every exercise from the course sheets, answered and run. Try each one in Jupyter before you open the code.</p>
           <nav className="tabs" aria-label="Exercise sheets">
@@ -20,7 +21,10 @@ export function Exercises({ setId }: { setId?: string }) {
             ))}
           </nav>
           <p className="caption">Source: {set.source}</p>
-        </header>
+        </div>
+      </Masthead>
+    <div className="container page with-rail">
+      <div className="main-col">
 
         {set.exercises.map((ex) => (
           <article key={ex.id} className="part" id={ex.id} aria-labelledby={`${ex.id}-h`}>
@@ -84,5 +88,6 @@ export function Exercises({ setId }: { setId?: string }) {
         </div>
       </aside>
     </div>
+    </>
   );
 }

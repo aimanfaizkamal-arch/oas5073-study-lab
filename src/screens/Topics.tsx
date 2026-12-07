@@ -2,6 +2,7 @@ import { allPapers } from '../content/papers';
 import { findTopic, topics } from '../content/topics';
 import { Checks } from '../components/Checks';
 import { Notebook } from '../components/Notebook';
+import { Masthead } from '../components/Masthead';
 import { Inline, Prose } from '../components/Text';
 import { useProgress } from '../lib/progress';
 import { NotFound } from './Papers';
@@ -13,12 +14,16 @@ function questionsFor(topicId: string) {
 export function TopicsIndex() {
   const { progress } = useProgress();
   return (
-    <div className="container page">
-      <header className="page-head">
-        <h1>Topics</h1>
-        <p className="lead">The seven syllabus topics, split where the exam splits them, plus the Big Data theory asked in September 2025.</p>
-      </header>
-      <table className="table">
+    <>
+      <Masthead>
+        <div className="page-head">
+          <h1>Topics</h1>
+          <p className="lead">The seven syllabus topics, split where the exam splits them, plus the Big Data theory asked in September 2025.</p>
+        </div>
+      </Masthead>
+      <div className="container page">
+      <div className="table-scroll">
+      <table className="table table--topics">
         <thead>
           <tr>
             <th scope="col">Topic</th>
@@ -38,14 +43,21 @@ export function TopicsIndex() {
                 </th>
                 <td>{t.examUse}</td>
                 <td className="num">
-                  {right}/{t.checks.length}
+                  <span className="score">
+                    <span className="meter meter--small" aria-hidden="true">
+                      <i style={{ width: `${t.checks.length ? (right / t.checks.length) * 100 : 0}%` }} />
+                    </span>
+                    {right}/{t.checks.length}
+                  </span>
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </div>
+      </div>
+      </div>
+    </>
   );
 }
 
@@ -56,19 +68,23 @@ export function TopicScreen({ id }: { id: string }) {
   const i = topics.indexOf(topic);
   const next = topics[i + 1];
   return (
-    <div className="container page with-rail">
-      <div className="main-col">
-        <header className="page-head">
+    <>
+      <Masthead>
+        <div className="page-head">
           <p className="crumbs">
             <a href="#/topics">Topics</a>
           </p>
           <h1>{topic.title}</h1>
           <p className="lead">{topic.examUse}</p>
-        </header>
+        </div>
+      </Masthead>
+    <div className="container page with-rail">
+      <div className="main-col">
 
         <Prose lines={topic.summary} />
 
         <h2>The calls to know</h2>
+        <div className="table-scroll">
         <table className="table table--calls">
           <thead>
             <tr>
@@ -87,6 +103,7 @@ export function TopicScreen({ id }: { id: string }) {
             ))}
           </tbody>
         </table>
+        </div>
 
         {topic.written ? (
           <dl className="written">
@@ -152,5 +169,6 @@ export function TopicScreen({ id }: { id: string }) {
         </div>
       </aside>
     </div>
+    </>
   );
 }

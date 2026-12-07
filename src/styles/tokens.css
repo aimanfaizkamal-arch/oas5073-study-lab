@@ -1,21 +1,46 @@
+/* Hallmark tokens · theme: Kernel (Python blue fields, lemon yellow, one pandas pink) · light and dark */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
-  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.875rem; --text-3xl: 2.5rem;
+  --text-display-s: 1.44rem; --text-display: 2.5rem; --text-section: 1.5rem; --text-title: 1.125rem; --text-lead: 1.125rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --container: 1320px; --gutter: 48px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: oklch(84% 0.012 245); --color-paper-2: oklch(81% 0.012 245); --color-paper-3: oklch(77% 0.012 245);
-  --color-ink: oklch(16% 0.020 245); --color-ink-2: oklch(24% 0.018 245); --color-muted: oklch(38% 0.016 245);
-  --color-rule: oklch(73% 0.013 240); --color-rule-2: oklch(32% 0.018 240);
-  --color-accent: oklch(45% 0.180 350); --color-accent-2: oklch(37% 0.160 350); --color-accent-ink: oklch(97% 0.006 245); --color-focus: oklch(46% 0.190 350);
-  --color-sheet: oklch(93.5% 0.008 245);
-  --font-display: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Newsreader", ui-serif, Georgia, serif;
-  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
-  --radius-card: 0; --radius-pill: 2px; --rule-hair: 1px; --rule-bar: 2px; --shadow-card: none;
-  --tracking-display: -0.02em; --display-weight: 600;
+
+  /* Grounds and ink */
+  --color-paper: light-dark(#ffffff, #0a1220);
+  --color-paper-2: light-dark(#f0f5fd, #111c31);
+  --color-paper-3: light-dark(#e1eaf8, #1a2846);
+  --color-ink: light-dark(#0d1a2e, #ecf1fa);
+  --color-ink-2: light-dark(#27364f, #c3cee0);
+  --color-muted: light-dark(#53627a, #93a3bd);
+  --color-rule: light-dark(#dbe3ef, #22304a);
+  --color-rule-2: light-dark(#a9b8cf, #3d5073);
+
+  /* Working colours: Python blue leads, lemon supports, pandas pink marks what matters */
+  --color-blue: light-dark(#2457a6, #1f4f9c);
+  --color-blue-2: light-dark(#1a437f, #193f7c);
+  --color-blue-soft: #cfdcf3;
+  --color-yellow: #ffd43b;
+  --color-yellow-2: #f2c200;
+  --color-yellow-paper: light-dark(#fff8da, #1e1b0f);
+  --color-yellow-edge: light-dark(#f0db86, #4b421d);
+  --color-accent: light-dark(#c4106a, #ff6db2);
+  --color-accent-2: light-dark(#9e0b55, #ff9acb);
+  --color-accent-ink: #ffffff;
+  --color-link: light-dark(#1d4f9e, #92b8ff);
+  --color-focus: light-dark(#c4106a, #ff6db2);
+  --color-sheet: var(--color-yellow-paper);
+  --color-error: light-dark(#c8263a, #ff7a85); --color-success: light-dark(#127a4a, #4fd18f);
+
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius-card: 16px; --radius-sm: 10px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
+  --shadow-card: 0 1px 2px rgb(13 26 46 / 0.08), 0 8px 24px -12px rgb(13 26 46 / 0.25);
+  --tracking-display: -0.02em; --display-weight: 800; --display-stretch: 112%;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

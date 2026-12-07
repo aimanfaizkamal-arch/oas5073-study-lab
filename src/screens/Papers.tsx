@@ -1,5 +1,6 @@
 import { allPapers, papers, practicePaper } from '../content/papers';
 import { findTopic } from '../content/topics';
+import { Masthead } from '../components/Masthead';
 import { useProgress } from '../lib/progress';
 
 function PaperRow({ id }: { id: string }) {
@@ -28,12 +29,16 @@ function PaperRow({ id }: { id: string }) {
 
 export function PapersIndex() {
   return (
-    <div className="container page">
-      <header className="page-head">
-        <h1>Past papers</h1>
-        <p className="lead">Four real sittings, newest first, and one practice paper in the same pattern. Each notebook opens in Jupyter with every answer ready to run.</p>
-      </header>
-      <table className="table">
+    <>
+      <Masthead>
+        <div className="page-head">
+          <h1>Past papers</h1>
+          <p className="lead">Four real sittings, newest first, and one practice paper in the same pattern. Each notebook opens in Jupyter with every answer ready to run.</p>
+        </div>
+      </Masthead>
+      <div className="container page">
+      <div className="table-scroll">
+      <table className="table table--papers">
         <thead>
           <tr>
             <th scope="col">Sitting</th>
@@ -49,7 +54,9 @@ export function PapersIndex() {
           <PaperRow id={practicePaper.id} />
         </tbody>
       </table>
-    </div>
+      </div>
+      </div>
+    </>
   );
 }
 
@@ -58,8 +65,9 @@ export function PaperScreen({ id }: { id: string }) {
   const { progress } = useProgress();
   if (!paper) return <NotFound />;
   return (
-    <div className="container page">
-      <header className="page-head">
+    <>
+      <Masthead>
+        <div className="page-head">
         <p className="crumbs">
           <a href="#/papers">Past papers</a>
         </p>
@@ -81,7 +89,10 @@ export function PaperScreen({ id }: { id: string }) {
             Download the notebook
           </a>
         </div>
-      </header>
+        </div>
+      </Masthead>
+      <div className="container page">
+      <div className="table-scroll">
       <table className="table">
         <thead>
           <tr>
@@ -112,7 +123,7 @@ export function PaperScreen({ id }: { id: string }) {
                 ))}
               </td>
               <td className="num">{q.marks}</td>
-              <td>{progress.ready[q.id] ? 'ready' : ''}</td>
+              <td>{progress.ready[q.id] ? <span className="pill pill--ready">Ready</span> : null}</td>
             </tr>
           ))}
         </tbody>
@@ -126,7 +137,9 @@ export function PaperScreen({ id }: { id: string }) {
           </tr>
         </tfoot>
       </table>
-    </div>
+      </div>
+      </div>
+    </>
   );
 }
 

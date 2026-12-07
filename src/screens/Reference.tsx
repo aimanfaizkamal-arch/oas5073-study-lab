@@ -1,18 +1,22 @@
 import { topics } from '../content/topics';
 import { courseFacts, docs, examDay, outcomes, submissionHistory } from '../content/reference';
+import { Masthead } from '../components/Masthead';
 import { Inline } from '../components/Text';
 
 export function Reference() {
   return (
-    <div className="container page">
-      <header className="page-head">
-        <h1>Exam day</h1>
-        <p className="lead">What to set up, how to write each answer, and how to hand it in, from the instructions on the four past papers.</p>
-      </header>
+    <>
+      <Masthead>
+        <div className="page-head">
+          <h1>Exam day</h1>
+          <p className="lead">What to set up, how to write each answer, and how to hand it in, from the instructions on the four past papers.</p>
+        </div>
+      </Masthead>
+      <div className="container page">
 
-      <div className="columns">
+      <div className="columns columns--steps">
         {examDay.map((block) => (
-          <section key={block.heading}>
+          <section key={block.heading} className="card">
             <h2>{block.heading}</h2>
             <ol className="steps">
               {block.items.map((item, i) => (
@@ -27,6 +31,7 @@ export function Reference() {
 
       <section className="band">
         <h2>How each sitting was submitted</h2>
+        <div className="table-scroll">
         <table className="table">
           <thead>
             <tr>
@@ -43,6 +48,7 @@ export function Reference() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section>
@@ -53,6 +59,7 @@ export function Reference() {
             <h3>
               <a href={`#/topics/${t.id}`}>{t.title}</a>
             </h3>
+            <div className="table-scroll">
             <table className="table table--calls">
               <tbody>
                 {t.calls.map(([call, what]) => (
@@ -65,6 +72,7 @@ export function Reference() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         ))}
       </section>
@@ -100,6 +108,7 @@ export function Reference() {
           </ul>
         </section>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

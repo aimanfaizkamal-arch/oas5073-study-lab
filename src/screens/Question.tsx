@@ -4,6 +4,7 @@ import { findTopic } from '../content/topics';
 import type { Answer } from '../content/types';
 import { Listing } from '../components/Code';
 import { Notebook } from '../components/Notebook';
+import { Masthead } from '../components/Masthead';
 import { Inline, Prose } from '../components/Text';
 import { useProgress } from '../lib/progress';
 import { NotFound } from './Papers';
@@ -57,6 +58,7 @@ function AnswerPart({ a, index }: { a: Answer; index: number }) {
       <div className="split">
         <div>
           <h3>Where the marks go</h3>
+          <div className="table-scroll">
           <table className="table table--marks">
             <thead>
               <tr>
@@ -81,6 +83,7 @@ function AnswerPart({ a, index }: { a: Answer; index: number }) {
               </tr>
             </tfoot>
           </table>
+          </div>
           <p className="caption">A suggested split for practice, not UTP’s official scheme.</p>
         </div>
         <div>
@@ -117,17 +120,20 @@ export function QuestionScreen({ id }: { id: string }) {
   const ready = !!progress.ready[question.id];
 
   return (
-    <div className="container page with-rail">
-      <div className="main-col">
-        <header className="page-head">
+    <>
+      <Masthead>
+        <div className="page-head">
           <p className="crumbs">
             <a href="#/papers">Past papers</a> <span aria-hidden="true">/</span> <a href={`#/papers/${paper.id}`}>{paper.practice ? 'Practice paper' : paper.label}</a>
           </p>
           <h1>
-            {question.number}. {question.title}
+            <span className="qnum">{question.number}</span> {question.title}
           </h1>
-          {question.stem.length ? <Prose lines={question.stem} className="prose stem" /> : null}
-        </header>
+        </div>
+      </Masthead>
+    <div className="container page with-rail">
+      <div className="main-col">
+        {question.stem.length ? <Prose lines={question.stem} className="prose stem" /> : null}
         {question.answers.map((a, i) => (
           <AnswerPart key={i} a={a} index={i} />
         ))}
@@ -178,5 +184,6 @@ export function QuestionScreen({ id }: { id: string }) {
         </div>
       </aside>
     </div>
+    </>
   );
 }

@@ -60,7 +60,14 @@ export function App() {
       <header className="topbar">
         <div className="container topbar__inner">
           <a className="wordmark" href="#/" aria-label="OAS5073 Study Lab, home">
-            OAS5073 <span>Study Lab</span>
+            <svg className="wordmark__mark" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="1" y="1" width="30" height="30" rx="8" />
+              <path d="M7 10.5l4.5 5.5L7 21.5M14 10.5l4.5 5.5-4.5 5.5" />
+              <path className="wordmark__cursor" d="M21.5 21.5h4" />
+            </svg>
+            <span className="wordmark__text">
+              OAS5073 <span>Study Lab</span>
+            </span>
           </a>
           <button type="button" className="btn topbar__menu" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu((m) => !m)}>
             Menu

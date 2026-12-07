@@ -42,4 +42,4 @@ npm run dev
 npm run build
 ```
 
-Design: Hallmark, Almanac theme (slate paper, ruled tables, mono figures, one magenta). Tokens in `src/styles/tokens.css`.
+Design: Hallmark, Kernel theme (Python blue fields, lemon yellow, one pandas pink, Jupyter-style In [n] cells, light and dark). Tokens in `src/styles/tokens.css`.
