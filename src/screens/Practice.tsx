@@ -63,6 +63,9 @@ export function Practice() {
             Reset timer
           </button>
         </div>
+        <span className="meter meter--timer" aria-hidden="true">
+          <i style={{ transform: `scaleX(${remaining / FOUR_HOURS})` }} />
+        </span>
         <p className="caption">{remaining === 0 ? 'Time is up. Stop writing and mark your answers.' : 'The timer keeps going if you leave this page; it lives in this browser.'}</p>
       </section>
 

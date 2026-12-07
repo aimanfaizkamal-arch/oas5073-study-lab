@@ -112,7 +112,7 @@ export function PaperScreen({ id }: { id: string }) {
                 ))}
               </td>
               <td className="num">{q.marks}</td>
-              <td>{progress.ready[q.id] ? 'ready' : ''}</td>
+              <td>{progress.ready[q.id] ? <span className="chip chip--you">ready</span> : null}</td>
             </tr>
           ))}
         </tbody>

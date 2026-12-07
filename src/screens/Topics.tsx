@@ -38,7 +38,12 @@ export function TopicsIndex() {
                 </th>
                 <td>{t.examUse}</td>
                 <td className="num">
-                  {right}/{t.checks.length}
+                  <span className="score">
+                    <span className="meter meter--small" aria-hidden="true">
+                      <i style={{ transform: `scaleX(${t.checks.length ? right / t.checks.length : 0})` }} />
+                    </span>
+                    {right}/{t.checks.length}
+                  </span>
                 </td>
               </tr>
             );

@@ -42,4 +42,4 @@ npm run dev
 npm run build
 ```
 
-Design: Hallmark, Almanac theme (slate paper, ruled tables, mono figures, one magenta). Tokens in `src/styles/tokens.css`.
+Design: Hallmark, Console theme (graphite ground, hairline panels, Host Grotesk with Atkinson Hyperlegible Mono for code and figures; amber for you, cool blue for what the code produced). Tokens in `src/styles/tokens.css`.
